@@ -10,13 +10,13 @@ Accountable is a business management system: a sales CRM that will grow into a f
 
 ### Five sections
 
-- **Dashboard**, the landing page: how sales are going at a glance. Deals won and revenue won month by month, the open pipeline and its expected revenue (each deal's value times its probability of close), a sales funnel showing how much value reaches each stage, recent activity, and the follow-ups that are coming up or overdue. It should be visually stunning, with at least a line chart, a bar chart and a visual of the pipeline. Which figures each one shows, and how, is the designer's call.
+- **Dashboard**, the landing page: how sales are going at a glance. Deals won and revenue won month by month over the trailing 12 months (bucketed by each deal's actual close date), the open pipeline and its expected revenue (each deal's value times its probability of close), a sales funnel showing how much value reaches each stage, recent activity, and the follow-ups that are coming up or overdue. It should be visually stunning, with at least a line chart, a bar chart and a visual of the pipeline. Which figures each one shows, and how, is the designer's call.
 - **Organizations**: the companies we do business with. Open one to see its contacts and deals.
 - **Contacts**: the people we deal with, including leads and customers, with a filter by status. Open one to see their organization and a timeline of everything that has happened with them.
 - **Deals**: the potential sales, with each one's stage, value and close date. Open one to see its details and its timeline. A deal still open after its expected close date stands out, in the table and on its pipeline card.
-- **Pipeline**: the deals as cards on a board, one column per stage. Drag a card to another column to change the deal's stage, or within a column to change its place; a card can be dropped anywhere in a column, and it stays where it was dropped. A new deal can be added straight into a column, at that stage. The board shows the total value and expected revenue of the deals still open, each column shows its own, and the figures change as soon as a card moves.
+- **Pipeline**: the deals as cards on a board, one column per *open* stage (New, Qualified, Proposal, Negotiation). Won and Lost are terminal and are not board columns; a deal is closed from its own page or row, not by dragging. Drag a card to another column to change the deal's stage, or within a column to change its place; a card can be dropped anywhere in a column, and it stays where it was dropped. A new deal can be added straight into a column, at that stage. The board shows the total value and expected revenue of the deals still open, each column shows its own, and the figures change as soon as a card moves.
 
-Every table has a search box, columns you can sort by clicking their headings, a way to add a new record, and edit and delete on each row. That's how we add a new deal, a new lead or a new customer. Deleting asks first, and says what will happen to the records linked to the one being deleted.
+Every table has a search box, columns you can sort by clicking their headings, a way to add a new record, and edit and delete on each row. That's how we add a new deal, a new lead or a new customer. Deleting asks first, and says what will happen to the records linked to the one being deleted. Deletion is blocked while linked records remain: an organization with contacts or deals, or a contact with deals or activities, can't be deleted — the dialog says what's in the way and asks you to reassign or delete those first, rather than silently removing them.
 
 From any contact or deal you can log an activity (a note, call or email) and give it a follow-up date. A follow-up shows on the dashboard as a task until it's marked done. Activities can be edited and deleted too. When a deal moves to another stage, including Won or Lost, an entry such as "Moved from Proposal to Negotiation" appears in its timeline and in the dashboard's recent activity by itself.
 
@@ -24,8 +24,8 @@ From any contact or deal you can log an activity (a note, call or email) and giv
 
 - **Organization**: a company we do business with. Name, website, industry and notes. An organization has many contacts and many deals.
 - **Contact**: a person we deal with. Name, email, phone, job title, the organization they belong to, and a status (lead, qualified or customer). A lead is a contact with the lead status, so there's no separate list of leads.
-- **Deal**: a potential sale. Name, the organization and the main contact it is with, its stage (New, Qualified, Proposal, Negotiation, Won or Lost), its value in US dollars, its probability of close, and its expected or actual close date. Each stage has a usual probability of close, and a deal takes its new stage's probability when it moves; a probability set by hand is kept until the stage changes.
-- **Activity**: something that happened, or needs to happen, with a contact or deal. Type (note, call or email), the contact or deal it relates to, a description and when it happened, and optionally a follow-up date and whether it's done.
+- **Deal**: a potential sale. Name, the organization and the main contact it is with, its stage (New, Qualified, Proposal, Negotiation, Won or Lost), its value in US dollars, its probability of close, and its expected or actual close date. Each stage has a usual probability of close (see Decisions), and a deal takes its new stage's probability when it moves; a probability set by hand is kept until the stage changes. A deal is "late" when its expected close date is in the past (before today) and it is still open; a deal with no close date is never late.
+- **Activity**: something that happened, or needs to happen, with a contact or deal. Type (note, call or email), the contact or deal it relates to, a description and when it happened, and optionally a follow-up date and whether it's done. Timelines and the dashboard's recent activity order by the "when it happened" date, newest first (created-at breaks ties). A follow-up is upcoming or overdue by its follow-up date against today, independent of when the activity happened.
 
 ### Sample data
 
@@ -34,6 +34,18 @@ Accountable comes with realistic sample data, so every screen looks alive the fi
 ### Look and feel
 
 The look follows Accountable's brand guidelines, which take priority over any general design guidance. The MVP is light mode, designed for a laptop or desktop screen.
+
+## Decisions
+
+These resolve ambiguities in the sections above; they are part of the intent.
+
+- **Stage probabilities.** Default probability of close per stage: New 10%, Qualified 25%, Proposal 50%, Negotiation 75%, Won 100%, Lost 0%. Moving a deal to a stage sets its probability to that stage's default, unless the probability was set by hand, in which case the manual value is kept until the stage changes again.
+- **Pipeline columns.** The Pipeline board shows only the four open stages (New, Qualified, Proposal, Negotiation). Won and Lost are set from a deal's page or row, not by dragging onto the board.
+- **Expected revenue and pipeline totals.** "Expected revenue" and the pipeline totals cover open deals only (New through Negotiation): the sum of each open deal's value times its probability. Won deals are counted only in "revenue won" on the dashboard, not in expected revenue or pipeline totals. Lost deals count toward neither.
+- **Late deals.** A deal stands out as late when it is still open and its expected close date is before today. A deal with no close date is never late. No grace period.
+- **Activity ordering and follow-ups.** Timelines and recent activity order by the activity's "when it happened" date, newest first, with created-at as the tiebreaker. A follow-up is upcoming or overdue purely by its follow-up date versus today.
+- **Deletion.** Deleting is blocked while linked records exist. An organization with any contacts or deals cannot be deleted; a contact with any deals or activities cannot be deleted. The confirmation dialog names what is blocking the delete and asks the user to reassign or delete those records first. Nothing is cascaded or silently detached.
+- **Dashboard window.** The deals-won and revenue-won charts span the trailing 12 months, bucketed by each deal's actual close date.
 
 ## Affected users and systems
 
