@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Accountable — Dashboard & Pipeline (Mockup B)</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2306D6A0'/%3E%3Ctext x='16' y='23' font-family='sans-serif' font-size='20' font-weight='700' text-anchor='middle' fill='%23073B4C'%3EA%3C/text%3E%3C/svg%3E">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --sea-green:#06D6A0; --marigold:#FFC145; --coral:#F78C6B;
+    --cerulean:#118AB2; --raspberry:#EF476F; --midnight:#073B4C; --sea-mist:#CDD8DB;
+    --green-ink:#07A37C; --marigold-ink:#C98A00; --coral-ink:#E85D3A;
+    --cerulean-ink:#1388B0; --raspberry-ink:#D62E55;
+    --page:#F0F4F5; --panel:#FFFFFF;
+    --ink:#073B4C; --ink-soft:#4A6670; --ink-faint:#7B949C; --hair:#E4EBED;
+    --radius:14px; --shadow:0 1px 2px rgba(7,59,76,.05), 0 8px 26px rgba(7,59,76,.07);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:var(--page);color:var(--ink);font-family:'Instrument Sans',system-ui,sans-serif;font-size:13.5px;line-height:1.4;-webkit-font-smoothing:antialiased}
+  .mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+
+  /* Top bar */
+  .top{background:var(--midnight);color:#fff;display:flex;align-items:center;gap:24px;padding:0 26px;height:58px}
+  .top .brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:17px}
+  .top .brand .dot{width:28px;height:28px;border-radius:8px;background:var(--sea-green);color:var(--midnight);display:flex;align-items:center;justify-content:center;font-weight:700}
+  .top nav{display:flex;gap:4px;margin-left:8px}
+  .top nav a{color:var(--sea-mist);text-decoration:none;padding:7px 13px;border-radius:9px;font-weight:500;font-size:13px}
+  .top nav a.active{background:rgba(6,214,160,.18);color:#fff}
+  .top .sp{flex:1}
+  .top .search{background:rgba(255,255,255,.08);border-radius:9px;padding:7px 12px;color:var(--sea-mist);font-size:12.5px;width:200px}
+  .top .av{width:30px;height:30px;border-radius:50%;background:var(--coral);color:var(--midnight);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:12px}
+
+  .wrap{padding:22px 26px 36px;max-width:1320px;margin:0 auto}
+  .head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:18px}
+  .head h1{font-size:23px;font-weight:700;letter-spacing:-.5px;margin:0}
+  .head .quote{font-family:'Instrument Serif',serif;font-style:italic;color:var(--ink-soft);font-size:14px;margin-top:3px}
+  .btn{border:none;border-radius:9px;padding:9px 15px;font-family:inherit;font-weight:600;font-size:12.5px;cursor:pointer}
+  .btn.primary{background:var(--sea-green);color:var(--midnight)}
+  .btn.ghost{background:var(--panel);color:var(--ink);box-shadow:var(--shadow)}
+
+  /* KPI strip */
+  .strip{display:grid;grid-template-columns:repeat(4,1fr);gap:0;background:var(--panel);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;margin-bottom:16px}
+  .strip .k{padding:16px 20px;border-right:1px solid var(--hair);position:relative}
+  .strip .k:last-child{border-right:none}
+  .strip .k .lab{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--ink-faint);font-weight:600}
+  .strip .k .val{font-size:25px;font-weight:600;letter-spacing:-.5px;margin:6px 0 3px}
+  .strip .k .sub{font-size:11.5px;color:var(--ink-soft)}
+  .strip .k .spark{position:absolute;right:16px;top:18px}
+  .up{color:var(--green-ink);font-weight:600}.down{color:var(--raspberry-ink);font-weight:600}
+
+  .row{display:grid;gap:16px;margin-bottom:16px}
+  .row.a{grid-template-columns:1.5fr 1fr}
+  .row.b{grid-template-columns:1fr 1fr 1fr}
+  .panel{background:var(--panel);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px 18px}
+  .panel h2{font-size:14px;font-weight:600;margin:0}
+  .ph{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
+  .ph .meta{font-size:11.5px;color:var(--ink-faint)}
+  .legend{display:flex;gap:14px;font-size:11.5px;color:var(--ink-soft)}
+  .legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+
+  .sfunnel{display:flex;flex-direction:column;gap:7px}
+  .sfunnel .r{display:flex;align-items:center;gap:10px}
+  .sfunnel .r .l{width:80px;font-size:12px;color:var(--ink-soft);font-weight:500}
+  .sfunnel .r .tk{flex:1;height:26px;border-radius:7px;background:#EEF3F4;overflow:hidden}
+  .sfunnel .r .fi{height:100%;border-radius:7px;display:flex;align-items:center;padding-left:10px;color:#fff;font-size:12px;font-weight:600}
+  .sfunnel .r .vv{width:60px;text-align:right;font-weight:600;font-size:12px}
+
+  .mini{list-style:none;margin:0;padding:0}
+  .mini li{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--hair)}
+  .mini li:last-child{border-bottom:none}
+  .mini .d{width:8px;height:8px;border-radius:50%;margin-top:6px;flex:none}
+  .mini .tx{font-size:12.5px}
+  .mini .w{font-size:11px;color:var(--ink-faint)}
+  .pill{font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:999px;white-space:nowrap}
+  .pill.over{background:#FDE3EA;color:var(--raspberry-ink)}
+  .pill.soon{background:#FFF1D4;color:var(--marigold-ink)}
+
+  /* Pipeline */
+  .board-head{display:flex;justify-content:space-between;align-items:center;margin:22px 0 12px}
+  .board-head h2{font-size:18px;font-weight:700;letter-spacing:-.3px;margin:0}
+  .bt{display:inline-flex;gap:22px}
+  .bt .x .l{font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--ink-faint);font-weight:600}
+  .bt .x .v{font-size:16px;font-weight:600}
+  .board{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .col{background:var(--panel);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+  .col .top2{padding:11px 13px 10px;border-top:3px solid}
+  .col .top2 .r1{display:flex;justify-content:space-between;align-items:center}
+  .col .top2 b{font-size:13px;font-weight:700}
+  .col .top2 .n{font-size:11px;font-weight:700;background:#EEF3F4;color:var(--ink-soft);padding:1px 8px;border-radius:999px}
+  .col .top2 .t{font-size:11px;color:var(--ink-soft);margin-top:4px}
+  .col .top2 .t b{color:var(--ink)}
+  .col .body{padding:10px 13px 13px;background:#F6F9FA;min-height:260px}
+  .card{background:var(--panel);border-radius:10px;padding:11px;margin-bottom:8px;box-shadow:0 1px 2px rgba(7,59,76,.06)}
+  .card .cn{font-size:12.5px;font-weight:600;margin-bottom:4px;line-height:1.3}
+  .card .co{font-size:11px;color:var(--ink-faint);margin-bottom:8px}
+  .card .cr{display:flex;justify-content:space-between;align-items:center}
+  .card .cv{font-weight:700;font-size:12.5px}
+  .card .cp{font-size:10.5px;color:var(--ink-soft);font-weight:700}
+  .card.late{box-shadow:0 0 0 1.5px var(--raspberry),0 1px 2px rgba(7,59,76,.06)}
+  .card .lt{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;color:var(--raspberry-ink);margin-bottom:5px}
+  .card .lt::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--raspberry)}
+  .addcard{width:100%;border:1.5px dashed var(--sea-mist);background:transparent;border-radius:10px;padding:8px;color:var(--ink-soft);font-family:inherit;font-weight:600;font-size:12px;cursor:pointer}
+</style>
+</head>
+<body data-palette="#07A37C,#E85D3A,#1388B0,#C98A00,#D62E55">
+  <header class="top">
+    <div class="brand"><div class="dot">A</div>Accountable</div>
+    <nav>
+      <a class="active" href="#">Dashboard</a>
+      <a href="#">Organizations</a>
+      <a href="#">Contacts</a>
+      <a href="#">Deals</a>
+      <a href="#">Pipeline</a>
+    </nav>
+    <div class="sp"></div>
+    <div class="search">Search…</div>
+    <div class="av">SM</div>
+  </header>
+
+  <div class="wrap">
+    <div class="head">
+      <div><h1>Dashboard</h1><div class="quote">“A clear view beats a full inbox.”</div></div>
+      <div style="display:flex;gap:9px"><button class="btn ghost">Log activity</button><button class="btn primary">+ New deal</button></div>
+    </div>
+
+    <!-- KPI strip with sparkbars -->
+    <div class="strip">
+      <div class="k"><div class="lab">Revenue won · 12 mo</div><div class="val mono">$1,284,500</div><div class="sub"><span class="up">▲ 18%</span> YoY</div>
+        <svg class="spark" width="58" height="26" viewBox="0 0 58 26"><g fill="#CDE9E1"><rect x="0" y="16" width="5" height="10" rx="1.5"/><rect x="7" y="13" width="5" height="13" rx="1.5"/><rect x="14" y="14" width="5" height="12" rx="1.5"/><rect x="21" y="9" width="5" height="17" rx="1.5"/><rect x="28" y="11" width="5" height="15" rx="1.5"/><rect x="35" y="6" width="5" height="20" rx="1.5"/><rect x="42" y="8" width="5" height="18" rx="1.5"/></g><rect x="49" y="2" width="5" height="24" rx="1.5" fill="#07A37C"/></svg>
+      </div>
+      <div class="k"><div class="lab">Open pipeline</div><div class="val mono">$842,000</div><div class="sub">23 open deals</div></div>
+      <div class="k"><div class="lab">Expected revenue</div><div class="val mono">$389,250</div><div class="sub">value × probability</div></div>
+      <div class="k"><div class="lab">Follow-ups due</div><div class="val mono">7</div><div class="sub"><span class="down">3 overdue</span> · 4 upcoming</div></div>
+    </div>
+
+    <!-- Row A: line + funnel-bars -->
+    <div class="row a">
+      <div class="panel">
+        <div class="ph"><div><h2>Revenue &amp; deals won</h2><div class="meta">Trailing 12 months, by close date</div></div>
+          <div class="legend"><span><i style="background:var(--green-ink)"></i>Revenue</span><span><i style="background:var(--cerulean-ink)"></i>Deals</span></div></div>
+        <svg viewBox="0 0 700 220" width="100%" height="220" role="img" aria-label="Revenue and deals won over 12 months">
+          <g stroke="#EEF3F4" stroke-width="1"><line x1="48" y1="24" x2="684" y2="24"/><line x1="48" y1="70" x2="684" y2="70"/><line x1="48" y1="116" x2="684" y2="116"/><line x1="48" y1="162" x2="684" y2="162"/></g>
+          <g font-size="9.5" fill="#7B949C" font-family="JetBrains Mono" text-anchor="end"><text x="42" y="28">$160k</text><text x="42" y="120">$80k</text><text x="42" y="166">$0</text></g>
+          <!-- deals bars (secondary magnitude, same months) -->
+          <g fill="#D7E8EF">
+            <rect x="56" y="130" width="14" height="32" rx="3"/><rect x="108" y="120" width="14" height="42" rx="3"/><rect x="160" y="110" width="14" height="52" rx="3"/><rect x="212" y="122" width="14" height="40" rx="3"/><rect x="264" y="98" width="14" height="64" rx="3"/><rect x="316" y="108" width="14" height="54" rx="3"/><rect x="368" y="88" width="14" height="74" rx="3"/><rect x="420" y="96" width="14" height="66" rx="3"/><rect x="472" y="104" width="14" height="58" rx="3"/><rect x="524" y="74" width="14" height="88" rx="3"/><rect x="576" y="86" width="14" height="76" rx="3"/><rect x="628" y="66" width="14" height="96" rx="3"/>
+          </g>
+          <path d="M63,140 L115,128 L167,112 L219,120 L271,92 L323,100 L375,74 L427,66 L479,84 L531,52 L583,58 L635,38" fill="none" stroke="var(--green-ink)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+          <g fill="var(--green-ink)"><circle cx="635" cy="38" r="3.5"/></g>
+          <text x="635" y="30" font-size="10" font-family="JetBrains Mono" fill="var(--green-ink)" text-anchor="end" font-weight="600">$152k</text>
+          <g font-size="9.5" fill="#7B949C" font-family="Instrument Sans" text-anchor="middle"><text x="63" y="184">Jan</text><text x="167" y="184">Apr</text><text x="271" y="184">Jul</text><text x="375" y="184">Oct</text><text x="479" y="184">Jan</text><text x="583" y="184">Apr</text><text x="635" y="184">Jun</text></g>
+        </svg>
+      </div>
+
+      <div class="panel">
+        <div class="ph"><div><h2>Sales funnel</h2><div class="meta">Open value by stage</div></div></div>
+        <div class="sfunnel">
+          <div class="r"><div class="l">New</div><div class="tk"><div class="fi" style="width:100%;background:var(--green-ink)">$842k</div></div><div class="vv mono">6</div></div>
+          <div class="r"><div class="l">Qualified</div><div class="tk"><div class="fi" style="width:76%;background:var(--coral-ink)">$640k</div></div><div class="vv mono">5</div></div>
+          <div class="r"><div class="l">Proposal</div><div class="tk"><div class="fi" style="width:52%;background:var(--cerulean-ink)">$438k</div></div><div class="vv mono">5</div></div>
+          <div class="r"><div class="l">Negotiation</div><div class="tk"><div class="fi" style="width:31%;background:var(--marigold-ink)">$261k</div></div><div class="vv mono">4</div></div>
+        </div>
+        <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--hair);display:flex;justify-content:space-between;font-size:12px;color:var(--ink-soft)"><span>Avg. deal size</span><span class="mono" style="color:var(--ink);font-weight:600">$36,600</span></div>
+      </div>
+    </div>
+
+    <!-- Row B: activity / tasks / won -->
+    <div class="row b">
+      <div class="panel">
+        <div class="ph"><div><h2>Recent activity</h2></div></div>
+        <ul class="mini">
+          <li><span class="d" style="background:var(--green-ink)"></span><div><div class="tx"><b>Westbrook Retail</b> → Negotiation</div><div class="w">Today · 9:40 AM</div></div></li>
+          <li><span class="d" style="background:var(--cerulean-ink)"></span><div><div class="tx">Call with Dana Osei</div><div class="w">Today · 8:15 AM</div></div></li>
+          <li><span class="d" style="background:var(--marigold-ink)"></span><div><div class="tx">Proposal emailed — Northwind</div><div class="w">Yesterday · 4:02 PM</div></div></li>
+          <li><span class="d" style="background:var(--green-ink)"></span><div><div class="tx"><b>Harbor Dynamics</b> Won · $124,000</div><div class="w">Yesterday · 11:20 AM</div></div></li>
+        </ul>
+      </div>
+      <div class="panel">
+        <div class="ph"><div><h2>Follow-ups</h2></div></div>
+        <ul class="mini">
+          <li><span class="d" style="background:var(--raspberry)"></span><div style="flex:1"><div class="tx">Call Dana Osei — renewal</div><div class="w">Brightwave Media</div></div><span class="pill over">2d overdue</span></li>
+          <li><span class="d" style="background:var(--raspberry)"></span><div style="flex:1"><div class="tx">Proposal to Northwind</div><div class="w">Northwind Logistics</div></div><span class="pill over">Yesterday</span></li>
+          <li><span class="d" style="background:var(--marigold)"></span><div style="flex:1"><div class="tx">Demo with Priya Nair</div><div class="w">Vireo Health</div></div><span class="pill soon">Tomorrow</span></li>
+          <li><span class="d" style="background:var(--marigold)"></span><div style="flex:1"><div class="tx">Check in post-onboarding</div><div class="w">Coastal Supply</div></div><span class="pill soon">3 days</span></li>
+        </ul>
+      </div>
+      <div class="panel">
+        <div class="ph"><div><h2>This month</h2></div></div>
+        <div style="display:flex;flex-direction:column;gap:14px;margin-top:4px">
+          <div><div style="font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--ink-faint);font-weight:600">Revenue won</div><div class="mono" style="font-size:22px;font-weight:600">$152,000</div></div>
+          <div><div style="font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--ink-faint);font-weight:600">Deals won</div><div class="mono" style="font-size:22px;font-weight:600">7</div></div>
+          <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--ink-soft);padding-top:8px;border-top:1px solid var(--hair)"><span>Win rate · 90 days</span><span class="mono" style="color:var(--ink);font-weight:600">34%</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PIPELINE -->
+    <div class="board-head">
+      <h2>Pipeline</h2>
+      <div class="bt">
+        <div class="x"><div class="l">Open value</div><div class="v mono">$842,000</div></div>
+        <div class="x"><div class="l">Expected revenue</div><div class="v mono">$389,250</div></div>
+      </div>
+    </div>
+    <div class="board">
+      <div class="col">
+        <div class="top2" style="border-color:var(--green-ink)"><div class="r1"><b>New</b><span class="n">6</span></div><div class="t">Value <b>$212,000</b> · Exp <b>$21,200</b></div></div>
+        <div class="body">
+          <div class="card"><div class="cn">Pilot rollout — East region</div><div class="co">Coastal Supply · Lena Park</div><div class="cr"><span class="cv mono">$48,000</span><span class="cp">10%</span></div></div>
+          <div class="card"><div class="cn">Inventory add-on</div><div class="co">Atlas Foods · Marco Díaz</div><div class="cr"><span class="cv mono">$32,000</span><span class="cp">10%</span></div></div>
+          <div class="card late"><div class="lt">Late</div><div class="cn">Returns portal</div><div class="co">Vireo Health · Priya Nair</div><div class="cr"><span class="cv mono">$54,000</span><span class="cp">10%</span></div></div>
+          <button class="addcard">+ Add deal</button>
+        </div>
+      </div>
+      <div class="col">
+        <div class="top2" style="border-color:var(--coral-ink)"><div class="r1"><b>Qualified</b><span class="n">5</span></div><div class="t">Value <b>$198,000</b> · Exp <b>$49,500</b></div></div>
+        <div class="body">
+          <div class="card"><div class="cn">Warehouse software</div><div class="co">Northwind Logistics · Omar Haddad</div><div class="cr"><span class="cv mono">$86,000</span><span class="cp">25%</span></div></div>
+          <div class="card"><div class="cn">Seasonal expansion</div><div class="co">Westbrook Retail · Jo Tan</div><div class="cr"><span class="cv mono">$62,000</span><span class="cp">25%</span></div></div>
+          <div class="card"><div class="cn">Support tier upgrade</div><div class="co">Brightwave Media · Dana Osei</div><div class="cr"><span class="cv mono">$50,000</span><span class="cp">25%</span></div></div>
+          <button class="addcard">+ Add deal</button>
+        </div>
+      </div>
+      <div class="col">
+        <div class="top2" style="border-color:var(--cerulean-ink)"><div class="r1"><b>Proposal</b><span class="n">5</span></div><div class="t">Value <b>$246,000</b> · Exp <b>$123,000</b></div></div>
+        <div class="body">
+          <div class="card"><div class="cn">Platform migration</div><div class="co">Harbor Dynamics · Rae Collins</div><div class="cr"><span class="cv mono">$132,000</span><span class="cp">50%</span></div></div>
+          <div class="card late"><div class="lt">Late</div><div class="cn">Analytics bundle</div><div class="co">Atlas Foods · Marco Díaz</div><div class="cr"><span class="cv mono">$74,000</span><span class="cp">50%</span></div></div>
+          <div class="card"><div class="cn">Compliance module</div><div class="co">Vireo Health · Priya Nair</div><div class="cr"><span class="cv mono">$40,000</span><span class="cp">50%</span></div></div>
+          <button class="addcard">+ Add deal</button>
+        </div>
+      </div>
+      <div class="col">
+        <div class="top2" style="border-color:var(--marigold-ink)"><div class="r1"><b>Negotiation</b><span class="n">4</span></div><div class="t">Value <b>$186,000</b> · Exp <b>$139,500</b></div></div>
+        <div class="body">
+          <div class="card"><div class="cn">Enterprise license</div><div class="co">Northwind Logistics · Omar Haddad</div><div class="cr"><span class="cv mono">$98,000</span><span class="cp">75%</span></div></div>
+          <div class="card"><div class="cn">Multi-site contract</div><div class="co">Westbrook Retail · Jo Tan</div><div class="cr"><span class="cv mono">$58,000</span><span class="cp">75%</span></div></div>
+          <div class="card"><div class="cn">Renewal + expansion</div><div class="co">Brightwave Media · Dana Osei</div><div class="cr"><span class="cv mono">$30,000</span><span class="cp">75%</span></div></div>
+          <button class="addcard">+ Add deal</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

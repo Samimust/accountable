@@ -7,11 +7,13 @@ Planning. No code written yet.
 - `docs/intent.md` is complete and settled: scope, the five sections, four record kinds, sample data, constraints and success criteria, plus a **Decisions** section resolving the open ambiguities (stage probabilities, pipeline columns, expected-revenue accounting, late-deal rule, activity ordering, deletion policy, dashboard window).
 - `docs/TECH_STACK.md` defines the stack (left as-is).
 - `docs/spec.md` is written: MVP requirements and design, with concerns listed at the top and a suggested build order.
+- `docs/mockups/` holds three dashboard + pipeline mockups (`mockup-a/b/c.html`) with a Playwright screenshot of each (`.png`), following `spec.md` and the brand skill. **Mockup A is the chosen direction**: its funnel is drawn as a true tapering funnel, and the Pipeline board lives in its own view (not on the Dashboard).
 
 ## Done
 
 - Interviewed on `intent.md` and recorded the answers there.
 - Wrote `docs/spec.md` from `intent.md`, the tech stack and the brand skill.
+- Made three dashboard + pipeline mockups in `docs/mockups/`, each screenshotted with Playwright.
 
 ## Next
 
