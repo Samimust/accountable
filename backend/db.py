@@ -1,0 +1,134 @@
+"""SQLAlchemy Core engine, metadata and the four tables.
+
+Money is stored as integer US-dollar cents throughout. Enumerations (status,
+stage, activity type) are validated in Pydantic and kept as plain text here.
+"""
+
+from __future__ import annotations
+
+import os
+from datetime import datetime, timezone
+from pathlib import Path
+
+from sqlalchemy import (
+    Boolean,
+    Column,
+    Date,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    MetaData,
+    Table,
+    Text,
+    create_engine,
+    event,
+)
+from sqlalchemy.engine import Engine
+
+metadata = MetaData()
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _timestamps() -> list[Column]:
+    return [
+        Column("created_at", DateTime, nullable=False, default=_now),
+        Column("updated_at", DateTime, nullable=False, default=_now, onupdate=_now),
+    ]
+
+
+organizations = Table(
+    "organizations",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("name", Text, nullable=False),
+    Column("website", Text),
+    Column("industry", Text),
+    Column("notes", Text),
+    *_timestamps(),
+)
+
+contacts = Table(
+    "contacts",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("name", Text, nullable=False),
+    Column("email", Text),
+    Column("phone", Text),
+    Column("job_title", Text),
+    Column("organization_id", Integer, ForeignKey("organizations.id"), nullable=False),
+    Column("status", Text, nullable=False),  # lead | qualified | customer
+    *_timestamps(),
+)
+
+deals = Table(
+    "deals",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("name", Text, nullable=False),
+    Column("organization_id", Integer, ForeignKey("organizations.id"), nullable=False),
+    Column("primary_contact_id", Integer, ForeignKey("contacts.id"), nullable=False),
+    Column("stage", Text, nullable=False),  # New|Qualified|Proposal|Negotiation|Won|Lost
+    Column("value", Integer, nullable=False, default=0),  # USD cents
+    Column("probability", Integer, nullable=False, default=0),  # 0–100
+    Column("probability_is_manual", Boolean, nullable=False, default=False),
+    Column("close_date", Date),  # nullable; null => never late
+    Column("board_position", Float, nullable=False, default=0.0),
+    *_timestamps(),
+)
+
+activities = Table(
+    "activities",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("type", Text, nullable=False),  # note|call|email|stage_change
+    Column("contact_id", Integer, ForeignKey("contacts.id")),
+    Column("deal_id", Integer, ForeignKey("deals.id")),
+    Column("description", Text, nullable=False, default=""),
+    Column("happened_at", DateTime, nullable=False, default=_now),
+    Column("follow_up_date", Date),
+    Column("follow_up_done", Boolean, nullable=False, default=False),
+    *_timestamps(),
+)
+
+
+def default_db_path() -> str:
+    """Location of the SQLite file. Overridable with ACCOUNTABLE_DB."""
+    env = os.environ.get("ACCOUNTABLE_DB")
+    if env:
+        return env
+    return str(Path(__file__).resolve().parent.parent / "accountable.db")
+
+
+def make_engine(db_path: str | None = None) -> Engine:
+    """Create an engine for the given SQLite path (or an in-memory DB)."""
+    if db_path is None:
+        db_path = default_db_path()
+    if db_path == ":memory:":
+        # A shared in-memory DB: one connection, kept alive, so every caller
+        # (and FastAPI request) sees the same tables and rows.
+        from sqlalchemy.pool import StaticPool
+
+        engine = create_engine(
+            "sqlite+pysqlite:///:memory:",
+            future=True,
+            connect_args={"check_same_thread": False},
+            poolclass=StaticPool,
+        )
+    else:
+        engine = create_engine(f"sqlite+pysqlite:///{db_path}", future=True)
+
+    @event.listens_for(engine, "connect")
+    def _fk_pragma(dbapi_connection, _record):  # noqa: ANN001
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
+
+    return engine
+
+
+def create_all(engine: Engine) -> None:
+    metadata.create_all(engine)

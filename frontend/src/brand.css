@@ -1,0 +1,76 @@
+/* Accountable brand tokens — light mode only (MVP). From .claude/skills/brand.
+   Sea Green and Marigold are darkened for small text/headings on white;
+   full hues are kept for large fills and chart marks. */
+
+:root {
+  /* Brand hues */
+  --sea-green: #06d6a0;
+  --marigold: #ffc145;
+  --coral: #f78c6b;
+  --cerulean: #118ab2;
+  --raspberry: #ef476f;
+  --midnight: #073b4c;
+  --sea-mist: #cdd8db;
+
+  /* Darkened steps for text/marks on white */
+  --green-ink: #07a37c;
+  --marigold-ink: #c98a00;
+  --coral-ink: #e85d3a;
+  --cerulean-ink: #1388b0;
+  --raspberry-ink: #d62e55;
+
+  /* Surfaces */
+  --page: #f0f4f5;
+  --panel: #ffffff;
+  --col-bg: #e9eff0;
+
+  /* Ink */
+  --ink: #073b4c;
+  --ink-soft: #4a6670;
+  --ink-faint: #7b949c;
+  --hair: #e4ebed;
+
+  --radius: 16px;
+  --radius-sm: 11px;
+  --shadow: 0 1px 2px rgba(7, 59, 76, 0.04), 0 6px 24px rgba(7, 59, 76, 0.06);
+  --shadow-card: 0 1px 2px rgba(7, 59, 76, 0.05);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+}
+
+body {
+  background: var(--page);
+  color: var(--ink);
+  font-family: "Instrument Sans", system-ui, -apple-system, sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+.mono {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.serif {
+  font-family: "Instrument Serif", Georgia, serif;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font-family: inherit;
+}
