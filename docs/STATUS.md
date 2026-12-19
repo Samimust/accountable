@@ -6,12 +6,12 @@ Planning. No code written yet.
 
 - `docs/intent.md` is complete and settled: scope, the five sections, four record kinds, sample data, constraints and success criteria, plus a **Decisions** section resolving the open ambiguities (stage probabilities, pipeline columns, expected-revenue accounting, late-deal rule, activity ordering, deletion policy, dashboard window).
 - `docs/TECH_STACK.md` defines the stack (left as-is).
-- `docs/specs.md` is written: MVP requirements and design, with concerns listed at the top and a suggested build order.
+- `docs/spec.md` is written: MVP requirements and design, with concerns listed at the top and a suggested build order.
 
 ## Done
 
 - Interviewed on `intent.md` and recorded the answers there.
-- Wrote `docs/specs.md` from `intent.md`, the tech stack and the brand skill.
+- Wrote `docs/spec.md` from `intent.md`, the tech stack and the brand skill.
 
 ## Next
 
