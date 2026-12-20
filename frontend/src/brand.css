@@ -31,8 +31,13 @@
   --hair: #e4ebed;
 
   /* Text that sits on a brand-coloured fill (buttons, the active tab, the
-     sidebar wordmark, funnel band labels). White on light; stays light on dark. */
+     sidebar wordmark). White on light; stays light on dark. */
   --on-fill: #ffffff;
+
+  /* Funnel band labels sit on the stage fills. On light those fills are the
+     darkened inks, so white reads; on dark they are the lightened inks, so the
+     label flips to Midnight to keep the same contrast bar (spec §1.13). */
+  --funnel-label: #ffffff;
 
   /* Neutral and interaction surfaces */
   --neutral: #eef3f4; /* neutral chip / timeline note / chart gridline */
@@ -76,6 +81,9 @@
   --hair: #0e2d39;
 
   --on-fill: #ffffff;
+
+  /* Dark text on the lightened stage fills (see the light value's note). */
+  --funnel-label: #073b4c;
 
   /* Neutral and interaction surfaces */
   --neutral: #13262d;
