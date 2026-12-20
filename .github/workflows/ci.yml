@@ -1,0 +1,64 @@
+name: CI
+
+# Run on every push to any branch.
+on: push
+
+jobs:
+  check:
+    name: check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      # Scan for leaked secrets first, so a leak fails the run straight away,
+      # before any build or test work. Installs the gitleaks binary directly
+      # (no action, no license, no secrets).
+      - name: Install gitleaks
+        run: |
+          set -euo pipefail
+          VERSION=8.30.1
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/gitleaks_${VERSION}_linux_x64.tar.gz" \
+            | tar -xz -C /usr/local/bin gitleaks
+          gitleaks version
+
+      - name: Scan for secrets
+        run: gitleaks dir --config .gitleaks.toml --redact --verbose
+
+      # Node for the frontend and the end-to-end tests.
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+
+      # uv for the backend. setup-uv has no major-version tag (no v10), so pin
+      # the full version of its latest release; let it install the latest uv.
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: latest
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Install backend dependencies
+        run: uv sync
+
+      # Lint, types, secrets (again, cheap), unit tests with coverage, and the
+      # Playwright end-to-end suite. The e2e tests use the Google Chrome that is
+      # already installed on GitHub's runner (channel: "chrome").
+      - name: Run checks
+        run: npm run check
+
+      # Only useful when the run failed; help diagnose e2e failures.
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+          retention-days: 7
+          if-no-files-found: ignore
