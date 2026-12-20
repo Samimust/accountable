@@ -306,26 +306,49 @@ test.describe("Accountable walkthrough", () => {
   test("mark a deal Won → dashboard updates", async ({ page }) => {
     const errors = trackConsoleErrors(page);
 
-    // Read the dashboard revenue-won KPI before.
+    // Read the dashboard KPIs before.
     await page.goto("/");
-    const kpiBefore = await page
+    const pipelineBefore = await page
+      .locator(".kpi", { hasText: "Open pipeline" })
+      .locator(".val")
+      .textContent();
+    const revenueBefore = await page
       .locator(".kpi", { hasText: "Revenue won" })
       .locator(".val")
       .textContent();
 
-    // Mark a Negotiation deal Won from its page.
+    // Give the deal a close date in the current month, so winning it lands in
+    // the current trailing-12-month revenue bucket, then mark it Won.
+    const today = new Date();
+    const closeThisMonth = `${today.getFullYear()}-${String(
+      today.getMonth() + 1,
+    ).padStart(2, "0")}-01`;
+
     await page.goto("/deals");
+    await page
+      .locator("tr", { hasText: "Enterprise license" })
+      .getByRole("button", { name: "Edit" })
+      .click();
+    await page.getByLabel("Close date").fill(closeThisMonth);
+    await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+
     await page.getByText("Enterprise license").click();
     await page.getByRole("button", { name: "Won", exact: true }).click();
     await expect(page.getByText("Moved from Negotiation to Won")).toBeVisible();
 
-    // Dashboard revenue-won KPI changed.
+    // The dashboard reflects the win: the deal left the open pipeline, and
+    // revenue won over the trailing 12 months went up.
     await page.goto("/");
-    const kpiAfter = await page
+    const pipelineAfter = await page
+      .locator(".kpi", { hasText: "Open pipeline" })
+      .locator(".val")
+      .textContent();
+    const revenueAfter = await page
       .locator(".kpi", { hasText: "Revenue won" })
       .locator(".val")
       .textContent();
-    expect(kpiAfter).not.toEqual(kpiBefore);
+    expect(pipelineAfter).not.toEqual(pipelineBefore);
+    expect(revenueAfter).not.toEqual(revenueBefore);
 
     expect(errors).toEqual([]);
   });
