@@ -35,9 +35,9 @@ is implemented and the full test suite is green.
   walkthrough plus the dark-mode toggle/persistence check, against real Chrome).
   `npm test` runs all three and passes; the e2e suite starts the app itself
   against its own DB.
-- **Human walkthrough** (criterion 8): every screen checked by eye in a real
-  browser; drag across and within columns persists and updates totals live;
-  late deals stand out; no console errors.
+- **Human walkthrough** (criterion 9): every screen checked by eye in a real
+  browser, in both light and dark mode; drag across and within columns persists
+  and updates totals live; late deals stand out; no console errors.
 - **Dark mode** (branch `dark-mode`): a light/dark toggle in the sidebar,
   defaulting to light and remembered across reloads. Colours live in one place
   as CSS tokens — the light `:root` plus a `[data-theme="dark"]` override block
@@ -92,6 +92,25 @@ A follow-up review found one more Important issue and three nits, all now fixed:
   probability".
 - **Nit — stray triple blank line** between `contact_in_org` and `deal_out` in
   `backend/repo.py`; removed.
+
+### Dark-mode review pass — fixed
+
+A review of `dark-mode` against `main` (Bugs / Security / Spec / Standards) found
+one Important issue, since fixed; the four nits are tracked but not all actioned:
+
+- **Important — funnel band labels regressed contrast in dark mode (broke §1.13 /
+  criterion 8).** `Funnel.tsx` drew the band value labels as white on the stage
+  fills. In dark mode those fills are the *lightened* inks, so white dropped to
+  1.5–2.7:1 — below the bar the change itself promises ("dark text meets the same
+  contrast bar as light"). Fixed with a `--funnel-label` token: white in light
+  (so light stays byte-identical), Midnight `#073b4c` in dark, which lands at
+  5.3–8.2:1 on the bright bands while keeping them vivid. Verified by eye in a real
+  browser; the committed `dashboard-dark.png` was refreshed to match.
+- **Nits (open):** stale "light mode only (MVP)" comment atop `brand.css`;
+  hardcoded `rgba(7,59,76,…)` tooltip shadow/cursor literals in `DealsBar.tsx` and
+  `RevenueLine.tsx` (survived the one-token sweep); plan said `App.tsx` would call
+  `useTheme()` but only `ThemeToggle` does — harmless today, but a second caller
+  would fork the state (consider a shared context or a note).
 
 ## How to run the app
 

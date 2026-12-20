@@ -66,11 +66,13 @@ A good function:
 
 ## Style and structure
 
-- No formatter or linter is configured yet (no Ruff, Black, Prettier or
-  ESLint). Until one is added, rely on the TypeScript type check
-  (`tsc -b`, via `npm run build` in `frontend/`) and the test suites, and
-  keep new code consistent with the style already in the file you're
-  editing. Run the type check and tests before finishing.
+- Formatting and linting are configured and enforced by `npm run check`
+  (Prettier + ESLint for `frontend/`, `ruff format` + `ruff check` for
+  `backend/`, both capping cyclomatic complexity at 15), alongside the type
+  checks (`tsc`, `ty`), `gitleaks` and the test suites. Run `npm run check`
+  (or `npm run check:quick` for a faster loop) before finishing, and keep new
+  code consistent with the style already in the file you're editing. Don't
+  disable or weaken a rule to make the checks pass.
 - Naming: Python (`backend/`) uses snake_case for functions, variables and
   modules, PascalCase for classes; TypeScript (`frontend/`) uses camelCase
   for variables and functions, PascalCase for types and React components.
