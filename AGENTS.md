@@ -15,4 +15,16 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 
 Update `docs/STATUS.md` when you finish a piece of work
 
+## Checks
+
+Run `npm run check` before you finish a change; it must pass. It runs, and fails if any
+one fails: Prettier + ESLint and `ruff format` + `ruff check` (max cyclomatic complexity
+15), `tsc` and `ty`, `gitleaks`, and the full test suite (unit coverage ≥ 80%, then the
+end-to-end tests).
+
+- `npm run check:quick` — the same checks without the end-to-end tests, for a faster loop.
+- `npm run format` — fix formatting (Prettier + `ruff format`).
+
+Fix what the checks find; don't weaken a rule to make them pass.
+
 

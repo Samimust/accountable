@@ -32,7 +32,12 @@ CONTACT_STATUSES: list[str] = ["lead", "qualified", "customer"]
 
 # --- The clock --------------------------------------------------------------
 
-_today_fn: Callable[[], date] = lambda: datetime.now(timezone.utc).date()
+
+def _system_today() -> date:
+    return datetime.now(timezone.utc).date()
+
+
+_today_fn: Callable[[], date] = _system_today
 
 
 def today() -> date:
@@ -44,10 +49,14 @@ def set_today(fn: Callable[[], date] | date | None) -> None:
     """Freeze or restore the clock. Pass a date, a callable, or None to reset."""
     global _today_fn
     if fn is None:
-        _today_fn = lambda: datetime.now(timezone.utc).date()
+        _today_fn = _system_today
     elif isinstance(fn, date):
         frozen = fn
-        _today_fn = lambda: frozen
+
+        def _frozen_today() -> date:
+            return frozen
+
+        _today_fn = _frozen_today
     else:
         _today_fn = fn
 
@@ -125,8 +134,18 @@ def _month_key(d: date) -> tuple[int, int]:
 
 def _month_label(year: int, month: int) -> str:
     names = [
-        "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-        "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+        "Jan",
+        "Feb",
+        "Mar",
+        "Apr",
+        "May",
+        "Jun",
+        "Jul",
+        "Aug",
+        "Sep",
+        "Oct",
+        "Nov",
+        "Dec",
     ]
     return f"{names[month - 1]} {year}"
 

@@ -124,10 +124,7 @@ describe("groupByStage + positionForDrop", () => {
   });
 
   it("computes a midpoint position for an insertion", () => {
-    const sorted = [
-      deal({ id: 1, board_position: 1000 }),
-      deal({ id: 2, board_position: 2000 }),
-    ];
+    const sorted = [deal({ id: 1, board_position: 1000 }), deal({ id: 2, board_position: 2000 })];
     expect(positionForDrop(sorted, 1)).toBe(1500);
     expect(positionForDrop(sorted, 0)).toBe(0); // before first
     expect(positionForDrop(sorted, 2)).toBe(3000); // after last

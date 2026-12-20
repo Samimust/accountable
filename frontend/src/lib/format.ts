@@ -24,11 +24,7 @@ export function formatDateTime(iso: string): string {
 /** Days between a follow-up date and today (date-only, local). */
 export function daysUntil(iso: string, today = new Date()): number {
   const target = new Date(iso.slice(0, 10) + "T00:00:00");
-  const base = new Date(
-    today.getFullYear(),
-    today.getMonth(),
-    today.getDate(),
-  );
+  const base = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   return Math.round((target.getTime() - base.getTime()) / 86400000);
 }
 

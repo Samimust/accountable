@@ -14,11 +14,30 @@ dependencies = [
 dev = [
     "pytest>=8.3",
     "httpx>=0.27",
+    "ruff>=0.17.8",
+    "ty>=1.5.0",
+    "pytest-cov>=7.1.0",
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["backend/tests"]
 pythonpath = ["."]
+addopts = "--cov=backend --cov-report=term-missing --cov-fail-under=80"
+
+[tool.coverage.run]
+source = ["backend"]
+omit = ["backend/tests/*"]
+
+[tool.ruff]
+target-version = "py312"
+src = ["backend"]
+
+[tool.ruff.lint]
+# Defaults (E, F) plus complexity (C901). Max complexity set below.
+select = ["E", "F", "C901"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15
 
 [tool.setuptools]
 packages = ["backend"]

@@ -38,8 +38,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     if (res.status === 409 && b?.error === "has_linked_records") {
       throw new ApiError(409, "has_linked_records", b.blockers);
     }
-    const msg =
-      typeof b?.detail === "string" ? b.detail : `Request failed (${res.status})`;
+    const msg = typeof b?.detail === "string" ? b.detail : `Request failed (${res.status})`;
     throw new ApiError(res.status, msg);
   }
   return body as T;
@@ -54,16 +53,12 @@ function qs(params: Record<string, string | undefined>): string {
 export const api = {
   // Meta
   stages: () =>
-    request<
-      { stage: string; default_probability: number; is_open: boolean }[]
-    >("/meta/stages"),
+    request<{ stage: string; default_probability: number; is_open: boolean }[]>("/meta/stages"),
   dashboard: () => request<Dashboard>("/dashboard"),
 
   // Organizations
-  organizations: (search?: string) =>
-    request<Organization[]>(`/organizations${qs({ search })}`),
-  organization: (id: number) =>
-    request<OrganizationDetail>(`/organizations/${id}`),
+  organizations: (search?: string) => request<Organization[]>(`/organizations${qs({ search })}`),
+  organization: (id: number) => request<OrganizationDetail>(`/organizations/${id}`),
   createOrganization: (data: Partial<Organization>) =>
     request<Organization>("/organizations", {
       method: "POST",
@@ -74,8 +69,7 @@ export const api = {
       method: "PATCH",
       body: JSON.stringify(data),
     }),
-  deleteOrganization: (id: number) =>
-    request<void>(`/organizations/${id}`, { method: "DELETE" }),
+  deleteOrganization: (id: number) => request<void>(`/organizations/${id}`, { method: "DELETE" }),
 
   // Contacts
   contacts: (opts?: { search?: string; status?: string }) =>
@@ -91,8 +85,7 @@ export const api = {
       method: "PATCH",
       body: JSON.stringify(data),
     }),
-  deleteContact: (id: number) =>
-    request<void>(`/contacts/${id}`, { method: "DELETE" }),
+  deleteContact: (id: number) => request<void>(`/contacts/${id}`, { method: "DELETE" }),
 
   // Deals
   deals: (opts?: { search?: string; stage?: string }) =>
@@ -105,8 +98,7 @@ export const api = {
       method: "PATCH",
       body: JSON.stringify(data),
     }),
-  deleteDeal: (id: number) =>
-    request<void>(`/deals/${id}`, { method: "DELETE" }),
+  deleteDeal: (id: number) => request<void>(`/deals/${id}`, { method: "DELETE" }),
 
   // Activities
   activities: () => request<Activity[]>("/activities"),
@@ -120,6 +112,5 @@ export const api = {
       method: "PATCH",
       body: JSON.stringify(data),
     }),
-  deleteActivity: (id: number) =>
-    request<void>(`/activities/${id}`, { method: "DELETE" }),
+  deleteActivity: (id: number) => request<void>(`/activities/${id}`, { method: "DELETE" }),
 };

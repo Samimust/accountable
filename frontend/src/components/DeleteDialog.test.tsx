@@ -23,14 +23,12 @@ describe("DeleteDialog", () => {
   });
 
   it("renders the blocker copy from a 409 payload and hides Delete", async () => {
-    const onConfirm = vi
-      .fn()
-      .mockRejectedValue(
-        new ApiError(409, "has_linked_records", [
-          { type: "contacts", count: 3 },
-          { type: "deals", count: 2 },
-        ]),
-      );
+    const onConfirm = vi.fn().mockRejectedValue(
+      new ApiError(409, "has_linked_records", [
+        { type: "contacts", count: 3 },
+        { type: "deals", count: 2 },
+      ]),
+    );
     render(
       <DeleteDialog
         recordKind="organization"

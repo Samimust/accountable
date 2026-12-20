@@ -11,35 +11,40 @@ interface Props {
   onCancel: () => void;
 }
 
-export function ContactForm({
-  initial,
-  organizations,
-  lockedOrgId,
-  onSubmit,
-  onCancel,
-}: Props) {
+/** Form defaults for a new or existing contact. */
+function contactDefaults(initial: Contact | undefined, lockedOrgId: number | undefined): FormData {
+  return {
+    name: initial?.name ?? "",
+    email: initial?.email ?? "",
+    phone: initial?.phone ?? "",
+    job_title: initial?.job_title ?? "",
+    organization_id: initial?.organization_id ?? lockedOrgId ?? ("" as unknown as number),
+    status: initial?.status ?? "lead",
+  };
+}
+
+/** Map validated form fields to the contact payload, blanks as null. */
+function toContactPayload(d: FormData): Partial<Contact> {
+  return {
+    ...d,
+    email: d.email || null,
+    phone: d.phone || null,
+    job_title: d.job_title || null,
+  };
+}
+
+export function ContactForm({ initial, organizations, lockedOrgId, onSubmit, onCancel }: Props) {
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<FormData>({
     resolver: zodResolver(contactSchema),
-    defaultValues: {
-      name: initial?.name ?? "",
-      email: initial?.email ?? "",
-      phone: initial?.phone ?? "",
-      job_title: initial?.job_title ?? "",
-      organization_id: initial?.organization_id ?? lockedOrgId ?? ("" as unknown as number),
-      status: initial?.status ?? "lead",
-    },
+    defaultValues: contactDefaults(initial, lockedOrgId),
   });
 
   return (
-    <form
-      onSubmit={handleSubmit((d) =>
-        onSubmit({ ...d, email: d.email || null, phone: d.phone || null, job_title: d.job_title || null }),
-      )}
-    >
+    <form onSubmit={handleSubmit((d) => onSubmit(toContactPayload(d)))}>
       <div className="field">
         <label htmlFor="c-name">Name</label>
         <input id="c-name" {...register("name")} />
@@ -80,9 +85,7 @@ export function ContactForm({
             </option>
           ))}
         </select>
-        {errors.organization_id && (
-          <div className="err">{errors.organization_id.message}</div>
-        )}
+        {errors.organization_id && <div className="err">{errors.organization_id.message}</div>}
       </div>
       <div className="actions">
         <button type="button" className="btn subtle" onClick={onCancel}>

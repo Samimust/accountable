@@ -7,13 +7,7 @@ import ContactDetailPage from "./pages/ContactDetail";
 import Deals from "./pages/Deals";
 import DealDetailPage from "./pages/DealDetail";
 import Pipeline from "./pages/Pipeline";
-import {
-  IconContacts,
-  IconDashboard,
-  IconDeals,
-  IconOrgs,
-  IconPipeline,
-} from "./components/Icons";
+import { IconContacts, IconDashboard, IconDeals, IconOrgs, IconPipeline } from "./components/Icons";
 
 function Sidebar() {
   return (

@@ -53,13 +53,15 @@ test.describe("Accountable walkthrough", () => {
     await expect(page.getByRole("heading", { name: "Recent activity" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Follow-ups" })).toBeVisible();
 
-    // Every section has data.
+    // Every section has data. Scope to the nav landmark with exact names so
+    // in-content links (e.g. a deal named "Summit data pipeline") can't match.
+    const nav = page.getByRole("complementary");
     for (const section of ["Organizations", "Contacts", "Deals"]) {
-      await page.getByRole("link", { name: section }).click();
+      await nav.getByRole("link", { name: section, exact: true }).click();
       await expect(page.getByRole("heading", { name: section })).toBeVisible();
       await expect(page.locator("table.data tbody tr").first()).toBeVisible();
     }
-    await page.getByRole("link", { name: "Pipeline" }).click();
+    await nav.getByRole("link", { name: "Pipeline", exact: true }).click();
     await expect(page.getByTestId("column-New")).toBeVisible();
 
     expect(errors).toEqual([]);

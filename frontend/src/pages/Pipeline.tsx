@@ -12,16 +12,8 @@ import {
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api } from "../lib/api";
 import type { Deal } from "../lib/types";
-import {
-  OPEN_STAGES,
-  DEFAULT_PROBABILITY,
-  type Stage,
-} from "../lib/stages";
-import {
-  boardTotals,
-  groupByStage,
-  positionForDrop,
-} from "../lib/pipeline";
+import { OPEN_STAGES, DEFAULT_PROBABILITY, type Stage } from "../lib/stages";
+import { boardTotals, groupByStage, positionForDrop } from "../lib/pipeline";
 import { formatUSDWhole } from "../lib/money";
 import { Column } from "../components/board/Column";
 import { Card } from "../components/board/Card";
@@ -45,7 +37,11 @@ export default function Pipeline() {
   // Local working copy so totals and order update the moment a card moves.
   const [deals, setDeals] = useState<Deal[]>([]);
 
-  const { data = [], isLoading, isError } = useQuery({
+  const {
+    data = [],
+    isLoading,
+    isError,
+  } = useQuery({
     queryKey: ["deals"],
     queryFn: () => api.deals(),
   });
@@ -78,9 +74,7 @@ export default function Pipeline() {
     onSuccess: invalidate,
   });
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-  );
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
 
   const grouped = useMemo(() => groupByStage(deals), [deals]);
   const totals = useMemo(() => boardTotals(deals), [deals]);
@@ -129,9 +123,7 @@ export default function Pipeline() {
     }
 
     const prev = deals;
-    setDeals((cur) =>
-      cur.map((d) => (d.id === dealId ? { ...d, ...optimistic } : d)),
-    );
+    setDeals((cur) => cur.map((d) => (d.id === dealId ? { ...d, ...optimistic } : d)));
     moveM.mutate({ id: dealId, patch, prev });
   }
 
@@ -185,9 +177,7 @@ export default function Pipeline() {
               />
             ))}
           </div>
-          <DragOverlay>
-            {activeDeal ? <Card deal={activeDeal} /> : null}
-          </DragOverlay>
+          <DragOverlay>{activeDeal ? <Card deal={activeDeal} /> : null}</DragOverlay>
         </DndContext>
       )}
 

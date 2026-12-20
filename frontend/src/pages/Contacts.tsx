@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { type ColumnDef, createColumnHelper } from "@tanstack/react-table";
 import { api } from "../lib/api";
@@ -13,15 +13,9 @@ import { useInvalidateAll } from "../lib/hooks";
 
 const col = createColumnHelper<Contact>();
 
-const STATUS_TABS: (ContactStatus | "all")[] = [
-  "all",
-  "lead",
-  "qualified",
-  "customer",
-];
+const STATUS_TABS: (ContactStatus | "all")[] = ["all", "lead", "qualified", "customer"];
 
 export default function Contacts() {
-  const navigate = useNavigate();
   const invalidate = useInvalidateAll();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<ContactStatus | "all">("all");
@@ -29,10 +23,13 @@ export default function Contacts() {
   const [adding, setAdding] = useState(false);
   const [deleting, setDeleting] = useState<Contact | null>(null);
 
-  const { data = [], isLoading, isError } = useQuery({
+  const {
+    data = [],
+    isLoading,
+    isError,
+  } = useQuery({
     queryKey: ["contacts", status],
-    queryFn: () =>
-      api.contacts({ status: status === "all" ? undefined : status }),
+    queryFn: () => api.contacts({ status: status === "all" ? undefined : status }),
   });
   const { data: orgs = [] } = useQuery({
     queryKey: ["organizations"],
@@ -49,8 +46,7 @@ export default function Contacts() {
     onSuccess: invalidate,
   });
   const updateM = useMutation({
-    mutationFn: ({ id, d }: { id: number; d: Partial<Contact> }) =>
-      api.updateContact(id, d),
+    mutationFn: ({ id, d }: { id: number; d: Partial<Contact> }) => api.updateContact(id, d),
     onSuccess: invalidate,
   });
 
@@ -60,12 +56,9 @@ export default function Contacts() {
         col.accessor("name", {
           header: "Name",
           cell: (c) => (
-            <span
-              className="linklike"
-              onClick={() => navigate(`/contacts/${c.row.original.id}`)}
-            >
+            <Link className="linklike" to={`/contacts/${c.row.original.id}`}>
               {c.getValue()}
-            </span>
+            </Link>
           ),
         }),
         col.accessor("job_title", {
@@ -90,23 +83,17 @@ export default function Contacts() {
           enableSorting: false,
           cell: (c) => (
             <div className="row-actions">
-              <button
-                className="btn subtle btn-sm"
-                onClick={() => setEditing(c.row.original)}
-              >
+              <button className="btn subtle btn-sm" onClick={() => setEditing(c.row.original)}>
                 Edit
               </button>
-              <button
-                className="btn subtle btn-sm"
-                onClick={() => setDeleting(c.row.original)}
-              >
+              <button className="btn subtle btn-sm" onClick={() => setDeleting(c.row.original)}>
                 Delete
               </button>
             </div>
           ),
         }),
       ] as ColumnDef<Contact, unknown>[],
-    [navigate, orgName],
+    [orgName],
   );
 
   return (

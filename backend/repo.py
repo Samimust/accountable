@@ -9,15 +9,27 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any
 
-from sqlalchemy import delete, func, insert, select, update
-from sqlalchemy.engine import Connection
+from sqlalchemy import func, insert, select
+from sqlalchemy.engine import Connection, CursorResult
 
 from backend import db
-from backend.domain import is_late, stage_default_probability, today
+from backend.domain import is_late, stage_default_probability
 
 
 def _row_to_dict(row) -> dict[str, Any]:
     return dict(row._mapping)
+
+
+def new_id(res: CursorResult[Any]) -> int:
+    """The primary key of a just-inserted single row.
+
+    SQLAlchemy types ``inserted_primary_key`` as optionally absent; after a
+    single-row INSERT it is always present, so narrow it here.
+    """
+    pk = res.inserted_primary_key
+    if pk is None:
+        raise RuntimeError("INSERT did not return a primary key")
+    return int(pk[0])
 
 
 # --- Generic fetch ----------------------------------------------------------
@@ -47,7 +59,6 @@ def contact_in_org(conn: Connection, contact_id: int, org_id: int) -> bool:
     return row is not None and row[0] == org_id
 
 
-
 def deal_out(deal: dict[str, Any]) -> dict[str, Any]:
     """Attach the derived is_late flag for responses."""
     d = dict(deal)
@@ -55,9 +66,7 @@ def deal_out(deal: dict[str, Any]) -> dict[str, Any]:
     return d
 
 
-def apply_stage_change(
-    conn: Connection, deal: dict[str, Any], new_stage: str
-) -> None:
+def apply_stage_change(conn: Connection, deal: dict[str, Any], new_stage: str) -> None:
     """Write a stage_change activity for a deal that moved stages."""
     conn.execute(
         insert(db.activities).values(
@@ -106,14 +115,14 @@ def resolve_probability(
 def organization_blockers(conn: Connection, org_id: int) -> list[dict[str, Any]]:
     blockers: list[dict[str, Any]] = []
     contacts = conn.execute(
-        select(func.count()).select_from(db.contacts).where(
-            db.contacts.c.organization_id == org_id
-        )
+        select(func.count())
+        .select_from(db.contacts)
+        .where(db.contacts.c.organization_id == org_id)
     ).scalar()
     deals = conn.execute(
-        select(func.count()).select_from(db.deals).where(
-            db.deals.c.organization_id == org_id
-        )
+        select(func.count())
+        .select_from(db.deals)
+        .where(db.deals.c.organization_id == org_id)
     ).scalar()
     if contacts:
         blockers.append({"type": "contacts", "count": contacts})
@@ -125,14 +134,14 @@ def organization_blockers(conn: Connection, org_id: int) -> list[dict[str, Any]]
 def contact_blockers(conn: Connection, contact_id: int) -> list[dict[str, Any]]:
     blockers: list[dict[str, Any]] = []
     deals = conn.execute(
-        select(func.count()).select_from(db.deals).where(
-            db.deals.c.primary_contact_id == contact_id
-        )
+        select(func.count())
+        .select_from(db.deals)
+        .where(db.deals.c.primary_contact_id == contact_id)
     ).scalar()
     activities = conn.execute(
-        select(func.count()).select_from(db.activities).where(
-            db.activities.c.contact_id == contact_id
-        )
+        select(func.count())
+        .select_from(db.activities)
+        .where(db.activities.c.contact_id == contact_id)
     ).scalar()
     if deals:
         blockers.append({"type": "deals", "count": deals})

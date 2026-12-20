@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import date
 
 import pytest
 from fastapi.testclient import TestClient
@@ -244,9 +243,7 @@ def test_deal_contact_must_belong_to_org(client):
     # And on update: moving the contact to one outside the org is rejected.
     cid1 = _make_contact(client, oid1)
     deal = _make_deal(client, oid1, cid1)
-    r = client.patch(
-        f"/api/deals/{deal['id']}", json={"primary_contact_id": cid2}
-    )
+    r = client.patch(f"/api/deals/{deal['id']}", json={"primary_contact_id": cid2})
     assert r.status_code == 422
 
 
@@ -342,7 +339,12 @@ def test_stage_change_activity_not_editable(client):
     client.patch(f"/api/deals/{deal['id']}", json={"stage": "Qualified"})
     r = client.get(f"/api/deals/{deal['id']}")
     sc = [a for a in r.json()["timeline"] if a["type"] == "stage_change"][0]
-    assert client.patch(f"/api/activities/{sc['id']}", json={"description": "x"}).status_code == 422
+    assert (
+        client.patch(
+            f"/api/activities/{sc['id']}", json={"description": "x"}
+        ).status_code
+        == 422
+    )
     assert client.delete(f"/api/activities/{sc['id']}").status_code == 422
 
 
@@ -392,7 +394,11 @@ def test_dashboard_reflects_a_new_won_deal(seeded_client):
     oid = _make_org(seeded_client, "Newco")
     cid = _make_contact(seeded_client, oid, status="customer")
     deal = _make_deal(
-        seeded_client, oid, cid, stage="Negotiation", value=500_000,
+        seeded_client,
+        oid,
+        cid,
+        stage="Negotiation",
+        value=500_000,
         close_date="2026-06-10",
     )
     seeded_client.patch(f"/api/deals/{deal['id']}", json={"stage": "Won"})

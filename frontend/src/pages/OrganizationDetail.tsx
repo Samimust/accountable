@@ -1,4 +1,4 @@
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../lib/api";
 import { StageBadge, StatusBadge, LateTag } from "../components/Badge";
@@ -7,7 +7,6 @@ import { formatDate } from "../lib/format";
 
 export default function OrganizationDetail() {
   const { id } = useParams();
-  const navigate = useNavigate();
   const orgId = Number(id);
 
   const { data, isLoading, isError } = useQuery({
@@ -20,9 +19,9 @@ export default function OrganizationDetail() {
 
   return (
     <>
-      <span className="backlink" onClick={() => navigate("/organizations")}>
+      <Link className="backlink" to="/organizations">
         ← Organizations
-      </span>
+      </Link>
       <div className="pagehead">
         <div>
           <h1>{data.name}</h1>
@@ -52,12 +51,9 @@ export default function OrganizationDetail() {
               {data.contacts.map((c) => (
                 <li key={c.id}>
                   <div className="txt" style={{ flex: 1 }}>
-                    <span
-                      className="linklike"
-                      onClick={() => navigate(`/contacts/${c.id}`)}
-                    >
+                    <Link className="linklike" to={`/contacts/${c.id}`}>
                       {c.name}
-                    </span>
+                    </Link>
                     <div className="when">{c.job_title || "—"}</div>
                   </div>
                   <StatusBadge status={c.status} />
@@ -77,12 +73,9 @@ export default function OrganizationDetail() {
             {data.deals.map((d) => (
               <li key={d.id}>
                 <div className="txt" style={{ flex: 1 }}>
-                  <span
-                    className="linklike"
-                    onClick={() => navigate(`/deals/${d.id}`)}
-                  >
+                  <Link className="linklike" to={`/deals/${d.id}`}>
                     {d.name}
-                  </span>
+                  </Link>
                   {d.is_late && (
                     <>
                       {" "}
@@ -92,7 +85,10 @@ export default function OrganizationDetail() {
                   <div className="when">Closes {formatDate(d.close_date)}</div>
                 </div>
                 <StageBadge stage={d.stage} />
-                <span className="mono" style={{ fontWeight: 600, minWidth: 90, textAlign: "right" }}>
+                <span
+                  className="mono"
+                  style={{ fontWeight: 600, minWidth: 90, textAlign: "right" }}
+                >
                   {formatUSDWhole(d.value)}
                 </span>
               </li>

@@ -16,6 +16,63 @@ interface Props {
   onCancel: () => void;
 }
 
+const EMPTY_SELECT = "" as unknown as number;
+
+/** Form defaults for a new or existing deal. */
+function dealDefaults(
+  initial: Deal | undefined,
+  lockedStage: Stage | undefined,
+  lockedOrgId: number | undefined,
+): FormData {
+  const stage = initial?.stage ?? lockedStage ?? "New";
+  if (initial) {
+    return {
+      name: initial.name,
+      organization_id: initial.organization_id,
+      primary_contact_id: initial.primary_contact_id,
+      stage,
+      value_dollars: centsToDollars(initial.value),
+      probability: initial.probability,
+      close_date: initial.close_date ?? "",
+    };
+  }
+  return {
+    name: "",
+    organization_id: lockedOrgId ?? EMPTY_SELECT,
+    primary_contact_id: EMPTY_SELECT,
+    stage,
+    value_dollars: 0,
+    probability: DEFAULT_PROBABILITY[lockedStage ?? "New"],
+    close_date: "",
+  };
+}
+
+/**
+ * Whether the probability counts as "set by hand" (§1.4), from what the user
+ * actually did — never inferred from the value:
+ *  - editing: manual if they changed it, else keep the deal's own flag
+ *  - new deal: manual only if the user hand-edited the probability
+ */
+function resolveManual(initial: Deal | undefined, prob: number, touched: boolean): boolean {
+  if (!initial) return touched;
+  if (prob !== initial.probability) return true;
+  return initial.probability_is_manual;
+}
+
+/** Map validated form fields to the deal payload the API expects. */
+function toDealPayload(d: FormData, manual: boolean): Partial<Deal> {
+  return {
+    name: d.name,
+    organization_id: Number(d.organization_id),
+    primary_contact_id: Number(d.primary_contact_id),
+    stage: d.stage,
+    value: dollarsToCents(Number(d.value_dollars)),
+    probability: Number(d.probability),
+    probability_is_manual: manual,
+    close_date: d.close_date || null,
+  };
+}
+
 export function DealForm({
   initial,
   organizations,
@@ -33,15 +90,7 @@ export function DealForm({
     formState: { errors, isSubmitting },
   } = useForm<FormData>({
     resolver: zodResolver(dealSchema),
-    defaultValues: {
-      name: initial?.name ?? "",
-      organization_id: initial?.organization_id ?? lockedOrgId ?? ("" as unknown as number),
-      primary_contact_id: initial?.primary_contact_id ?? ("" as unknown as number),
-      stage: initial?.stage ?? lockedStage ?? "New",
-      value_dollars: initial ? centsToDollars(initial.value) : 0,
-      probability: initial?.probability ?? DEFAULT_PROBABILITY[lockedStage ?? "New"],
-      close_date: initial?.close_date ?? "",
-    },
+    defaultValues: dealDefaults(initial, lockedStage, lockedOrgId),
   });
 
   const selectedOrg = useWatch({ control, name: "organization_id" });
@@ -62,33 +111,13 @@ export function DealForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage]);
 
-  const orgContacts = contacts.filter(
-    (c) => c.organization_id === Number(selectedOrg),
-  );
+  const orgContacts = contacts.filter((c) => c.organization_id === Number(selectedOrg));
 
   return (
     <form
       onSubmit={handleSubmit((d) => {
-        const prob = Number(d.probability);
-        // "Manual" means the probability was set by hand (§1.4), decided from
-        // what the user actually did — never inferred from the value:
-        //  - editing: manual if they changed it, else keep the deal's own flag
-        //  - new deal: manual only if the user hand-edited the probability
-        const manual = initial
-          ? prob !== initial.probability
-            ? true
-            : initial.probability_is_manual
-          : probabilityTouched.current;
-        return onSubmit({
-          name: d.name,
-          organization_id: Number(d.organization_id),
-          primary_contact_id: Number(d.primary_contact_id),
-          stage: d.stage,
-          value: dollarsToCents(Number(d.value_dollars)),
-          probability: prob,
-          probability_is_manual: manual,
-          close_date: d.close_date || null,
-        });
+        const manual = resolveManual(initial, Number(d.probability), probabilityTouched.current);
+        return onSubmit(toDealPayload(d, manual));
       })}
     >
       <div className="field">
@@ -107,9 +136,7 @@ export function DealForm({
               </option>
             ))}
           </select>
-          {errors.organization_id && (
-            <div className="err">{errors.organization_id.message}</div>
-          )}
+          {errors.organization_id && <div className="err">{errors.organization_id.message}</div>}
         </div>
         <div className="field">
           <label htmlFor="d-contact">Primary contact</label>
@@ -156,18 +183,14 @@ export function DealForm({
               />
             );
           })()}
-          {errors.probability && (
-            <div className="err">{errors.probability.message}</div>
-          )}
+          {errors.probability && <div className="err">{errors.probability.message}</div>}
         </div>
       </div>
       <div className="form-row">
         <div className="field">
           <label htmlFor="d-value">Value (USD)</label>
           <input id="d-value" type="number" min={0} step="0.01" {...register("value_dollars")} />
-          {errors.value_dollars && (
-            <div className="err">{errors.value_dollars.message}</div>
-          )}
+          {errors.value_dollars && <div className="err">{errors.value_dollars.message}</div>}
         </div>
         <div className="field">
           <label htmlFor="d-close">Close date</label>

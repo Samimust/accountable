@@ -51,7 +51,11 @@ body,
 body {
   background: var(--page);
   color: var(--ink);
-  font-family: "Instrument Sans", system-ui, -apple-system, sans-serif;
+  font-family:
+    "Instrument Sans",
+    system-ui,
+    -apple-system,
+    sans-serif;
   font-size: 14px;
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;

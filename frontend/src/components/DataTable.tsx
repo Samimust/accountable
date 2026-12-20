@@ -53,26 +53,11 @@ export function DataTable<T>({
                   <th
                     key={header.id}
                     className={canSort ? undefined : "nosort"}
-                    onClick={
-                      canSort
-                        ? header.column.getToggleSortingHandler()
-                        : undefined
-                    }
-                    aria-sort={
-                      dir === "asc"
-                        ? "ascending"
-                        : dir === "desc"
-                          ? "descending"
-                          : "none"
-                    }
+                    onClick={canSort ? header.column.getToggleSortingHandler() : undefined}
+                    aria-sort={dir === "asc" ? "ascending" : dir === "desc" ? "descending" : "none"}
                   >
-                    {flexRender(
-                      header.column.columnDef.header,
-                      header.getContext(),
-                    )}
-                    {dir && (
-                      <span className="arrow">{dir === "asc" ? "▲" : "▼"}</span>
-                    )}
+                    {flexRender(header.column.columnDef.header, header.getContext())}
+                    {dir && <span className="arrow">{dir === "asc" ? "▲" : "▼"}</span>}
                   </th>
                 );
               })}
@@ -90,12 +75,7 @@ export function DataTable<T>({
             rows.map((row) => (
               <tr key={row.id} className={rowClassName?.(row.original)}>
                 {row.getVisibleCells().map((cell) => (
-                  <td key={cell.id}>
-                    {flexRender(
-                      cell.column.columnDef.cell,
-                      cell.getContext(),
-                    )}
-                  </td>
+                  <td key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</td>
                 ))}
               </tr>
             ))

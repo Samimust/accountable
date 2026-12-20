@@ -71,7 +71,9 @@ deals = Table(
     Column("name", Text, nullable=False),
     Column("organization_id", Integer, ForeignKey("organizations.id"), nullable=False),
     Column("primary_contact_id", Integer, ForeignKey("contacts.id"), nullable=False),
-    Column("stage", Text, nullable=False),  # New|Qualified|Proposal|Negotiation|Won|Lost
+    Column(
+        "stage", Text, nullable=False
+    ),  # New|Qualified|Proposal|Negotiation|Won|Lost
     Column("value", Integer, nullable=False, default=0),  # USD cents
     Column("probability", Integer, nullable=False, default=0),  # 0–100
     Column("probability_is_manual", Boolean, nullable=False, default=False),

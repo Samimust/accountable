@@ -16,7 +16,22 @@
     "test:backend": "uv run pytest",
     "test:frontend": "npm --workspace frontend run test",
     "test:e2e": "npm --workspace e2e run test",
-    "build": "npm --workspace frontend run build"
+    "build": "npm --workspace frontend run build",
+
+    "format": "npm run format:frontend && npm run format:backend",
+    "format:frontend": "npm --workspace frontend run format",
+    "format:backend": "uv run ruff format backend",
+
+    "check": "npm run check:quick && npm run check:e2e",
+    "check:quick": "npm run check:format && npm run check:lint && npm run check:types && npm run check:secrets && npm run check:test",
+    "check:format": "npm --workspace frontend run format:check && uv run ruff format --check backend",
+    "check:lint": "npm --workspace frontend run lint && uv run ruff check backend",
+    "check:types": "npm --workspace frontend run typecheck && uv run ty check backend",
+    "check:secrets": "gitleaks dir --config .gitleaks.toml --redact --verbose",
+    "check:test": "npm run check:test:backend && npm run check:test:frontend",
+    "check:test:backend": "uv run pytest",
+    "check:test:frontend": "npm --workspace frontend run test:coverage",
+    "check:e2e": "npm run test:e2e"
   },
   "devDependencies": {
     "concurrently": "^9.1.0"

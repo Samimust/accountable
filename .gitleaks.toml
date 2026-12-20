@@ -1,0 +1,13 @@
+# gitleaks configuration for Accountable.
+# Extends the upstream default ruleset, then allowlists the local
+# environment file, which is git-ignored and never committed.
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Ignore the local, git-ignored environment file"
+paths = [
+  '''(^|/)\.env$''',
+  '''(^|/)\.env\..*$''',
+]

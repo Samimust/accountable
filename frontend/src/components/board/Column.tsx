@@ -31,13 +31,16 @@ export function Column({ stage, deals, onAdd }: Props) {
         <span className="n">{totals.count}</span>
       </div>
       <div className="ct">
-        Value <b className="mono" data-testid={`col-value-${stage}`}>{formatUSDWhole(totals.value)}</b> · Exp{" "}
-        <b className="mono" data-testid={`col-expected-${stage}`}>{formatUSDWhole(totals.expected)}</b>
+        Value{" "}
+        <b className="mono" data-testid={`col-value-${stage}`}>
+          {formatUSDWhole(totals.value)}
+        </b>{" "}
+        · Exp{" "}
+        <b className="mono" data-testid={`col-expected-${stage}`}>
+          {formatUSDWhole(totals.expected)}
+        </b>
       </div>
-      <SortableContext
-        items={deals.map((d) => d.id)}
-        strategy={verticalListSortingStrategy}
-      >
+      <SortableContext items={deals.map((d) => d.id)} strategy={verticalListSortingStrategy}>
         {deals.map((d) => (
           <Card key={d.id} deal={d} />
         ))}

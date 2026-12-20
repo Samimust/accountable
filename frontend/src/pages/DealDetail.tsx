@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../lib/api";
 import { StageBadge, LateTag } from "../components/Badge";
@@ -15,7 +15,6 @@ import { useInvalidateAll } from "../lib/hooks";
 
 export default function DealDetail() {
   const { id } = useParams();
-  const navigate = useNavigate();
   const invalidate = useInvalidateAll();
   const dealId = Number(id);
   const [logging, setLogging] = useState(false);
@@ -37,9 +36,9 @@ export default function DealDetail() {
 
   return (
     <>
-      <span className="backlink" onClick={() => navigate("/deals")}>
+      <Link className="backlink" to="/deals">
         ← Deals
-      </span>
+      </Link>
       <div className="pagehead">
         <div>
           <h1>
@@ -76,12 +75,9 @@ export default function DealDetail() {
             <dt>Organization</dt>
             <dd>
               {data.organization ? (
-                <span
-                  className="linklike"
-                  onClick={() => navigate(`/organizations/${data.organization!.id}`)}
-                >
+                <Link className="linklike" to={`/organizations/${data.organization.id}`}>
                   {data.organization.name}
-                </span>
+                </Link>
               ) : (
                 "—"
               )}
@@ -89,12 +85,9 @@ export default function DealDetail() {
             <dt>Contact</dt>
             <dd>
               {data.primary_contact ? (
-                <span
-                  className="linklike"
-                  onClick={() => navigate(`/contacts/${data.primary_contact!.id}`)}
-                >
+                <Link className="linklike" to={`/contacts/${data.primary_contact.id}`}>
                   {data.primary_contact.name}
-                </span>
+                </Link>
               ) : (
                 "—"
               )}

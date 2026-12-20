@@ -20,13 +20,7 @@ function nowLocalInput(): string {
   )}:${pad(d.getMinutes())}`;
 }
 
-export function ActivityForm({
-  initial,
-  contactId,
-  dealId,
-  onSubmit,
-  onCancel,
-}: Props) {
+export function ActivityForm({ initial, contactId, dealId, onSubmit, onCancel }: Props) {
   const {
     register,
     handleSubmit,
@@ -36,9 +30,7 @@ export function ActivityForm({
     defaultValues: {
       type: (initial?.type as "note" | "call" | "email") ?? "note",
       description: initial?.description ?? "",
-      happened_at: initial?.happened_at
-        ? initial.happened_at.slice(0, 16)
-        : nowLocalInput(),
+      happened_at: initial?.happened_at ? initial.happened_at.slice(0, 16) : nowLocalInput(),
       follow_up_date: initial?.follow_up_date ?? "",
     },
   });
@@ -67,17 +59,13 @@ export function ActivityForm({
         <div className="field">
           <label htmlFor="a-when">When</label>
           <input id="a-when" type="datetime-local" {...register("happened_at")} />
-          {errors.happened_at && (
-            <div className="err">{errors.happened_at.message}</div>
-          )}
+          {errors.happened_at && <div className="err">{errors.happened_at.message}</div>}
         </div>
       </div>
       <div className="field">
         <label htmlFor="a-desc">Description</label>
         <textarea id="a-desc" {...register("description")} />
-        {errors.description && (
-          <div className="err">{errors.description.message}</div>
-        )}
+        {errors.description && <div className="err">{errors.description.message}</div>}
       </div>
       <div className="field">
         <label htmlFor="a-follow">Follow-up date (optional)</label>

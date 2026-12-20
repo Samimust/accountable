@@ -12,7 +12,6 @@ from backend import db
 from backend.domain import (
     expected_revenue,
     funnel_by_stage,
-    is_late,
     open_pipeline_value,
     today,
     won_by_month,
@@ -39,7 +38,11 @@ def build_dashboard(conn: Connection) -> dict[str, Any]:
         for b in won_by_month(deals, ref)
     ]
 
-    open_deals = [d for d in deals if d["stage"] in ("New", "Qualified", "Proposal", "Negotiation")]
+    open_deals = [
+        d
+        for d in deals
+        if d["stage"] in ("New", "Qualified", "Proposal", "Negotiation")
+    ]
 
     # Recent activity: newest first, with contact/deal/org names for display.
     activities = conn.execute(

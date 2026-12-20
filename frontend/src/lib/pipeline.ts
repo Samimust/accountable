@@ -18,9 +18,7 @@ export function expectedRevenue(deals: Deal[]): number {
 }
 
 export function openValue(deals: Deal[]): number {
-  return deals
-    .filter((d) => OPEN_STAGES.includes(d.stage))
-    .reduce((sum, d) => sum + d.value, 0);
+  return deals.filter((d) => OPEN_STAGES.includes(d.stage)).reduce((sum, d) => sum + d.value, 0);
 }
 
 /** Totals for one column (one open stage). */
@@ -57,8 +55,7 @@ export function positionForDrop(sorted: Deal[], index: number): number {
   const GAP = 1000;
   if (sorted.length === 0) return GAP;
   if (index <= 0) return sorted[0].board_position - GAP;
-  if (index >= sorted.length)
-    return sorted[sorted.length - 1].board_position + GAP;
+  if (index >= sorted.length) return sorted[sorted.length - 1].board_position + GAP;
   const before = sorted[index - 1].board_position;
   const after = sorted[index].board_position;
   return (before + after) / 2;

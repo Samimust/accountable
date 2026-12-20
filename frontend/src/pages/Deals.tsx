@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { type ColumnDef, createColumnHelper } from "@tanstack/react-table";
 import { api } from "../lib/api";
@@ -16,14 +16,17 @@ import { useInvalidateAll } from "../lib/hooks";
 const col = createColumnHelper<Deal>();
 
 export default function Deals() {
-  const navigate = useNavigate();
   const invalidate = useInvalidateAll();
   const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<Deal | null>(null);
   const [adding, setAdding] = useState(false);
   const [deleting, setDeleting] = useState<Deal | null>(null);
 
-  const { data = [], isLoading, isError } = useQuery({
+  const {
+    data = [],
+    isLoading,
+    isError,
+  } = useQuery({
     queryKey: ["deals"],
     queryFn: () => api.deals(),
   });
@@ -47,8 +50,7 @@ export default function Deals() {
     onSuccess: invalidate,
   });
   const updateM = useMutation({
-    mutationFn: ({ id, d }: { id: number; d: Partial<Deal> }) =>
-      api.updateDeal(id, d),
+    mutationFn: ({ id, d }: { id: number; d: Partial<Deal> }) => api.updateDeal(id, d),
     onSuccess: invalidate,
   });
 
@@ -58,10 +60,7 @@ export default function Deals() {
         col.accessor("name", {
           header: "Deal",
           cell: (c) => (
-            <span
-              className="linklike"
-              onClick={() => navigate(`/deals/${c.row.original.id}`)}
-            >
+            <Link className="linklike" to={`/deals/${c.row.original.id}`}>
               {c.getValue()}
               {c.row.original.is_late && (
                 <>
@@ -69,7 +68,7 @@ export default function Deals() {
                   <LateTag />
                 </>
               )}
-            </span>
+            </Link>
           ),
         }),
         col.accessor("organization_id", {
@@ -98,23 +97,17 @@ export default function Deals() {
           enableSorting: false,
           cell: (c) => (
             <div className="row-actions">
-              <button
-                className="btn subtle btn-sm"
-                onClick={() => setEditing(c.row.original)}
-              >
+              <button className="btn subtle btn-sm" onClick={() => setEditing(c.row.original)}>
                 Edit
               </button>
-              <button
-                className="btn subtle btn-sm"
-                onClick={() => setDeleting(c.row.original)}
-              >
+              <button className="btn subtle btn-sm" onClick={() => setDeleting(c.row.original)}>
                 Delete
               </button>
             </div>
           ),
         }),
       ] as ColumnDef<Deal, unknown>[],
-    [navigate, orgName],
+    [orgName],
   );
 
   return (

@@ -26,8 +26,7 @@ export default function Dashboard() {
   });
 
   const markDone = useMutation({
-    mutationFn: (a: Activity) =>
-      api.updateActivity(a.id, { follow_up_done: true }),
+    mutationFn: (a: Activity) => api.updateActivity(a.id, { follow_up_done: true }),
     onSuccess: invalidate,
   });
 
@@ -37,8 +36,7 @@ export default function Dashboard() {
   const shaped = shapeDashboard(data);
   const revenue12mo = data.months.reduce((s, m) => s + m.revenue_won, 0);
   const dealsWon12mo = data.months.reduce((s, m) => s + m.deals_won, 0);
-  const followTotal =
-    data.follow_ups.overdue_count + data.follow_ups.upcoming_count;
+  const followTotal = data.follow_ups.overdue_count + data.follow_ups.upcoming_count;
   const follows = [...data.follow_ups.overdue, ...data.follow_ups.upcoming];
 
   return (

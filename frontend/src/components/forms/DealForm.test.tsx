@@ -124,14 +124,8 @@ describe("DealForm manual-probability flag (§1.4)", () => {
 describe("DealForm new-deal probability (§1.4)", () => {
   async function fillNewDeal() {
     await userEvent.type(screen.getByLabelText("Name"), "Fresh deal");
-    await userEvent.selectOptions(
-      screen.getByLabelText("Organization"),
-      "1",
-    );
-    await userEvent.selectOptions(
-      screen.getByLabelText("Primary contact"),
-      "7",
-    );
+    await userEvent.selectOptions(screen.getByLabelText("Organization"), "1");
+    await userEvent.selectOptions(screen.getByLabelText("Primary contact"), "7");
   }
 
   it("takes the stage default (not manual) when the stage is switched and probability is untouched", async () => {
@@ -139,12 +133,7 @@ describe("DealForm new-deal probability (§1.4)", () => {
     // send 50 / manual=false, not the leftover New default flagged manual.
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     render(
-      <DealForm
-        organizations={orgs}
-        contacts={contacts}
-        onSubmit={onSubmit}
-        onCancel={() => {}}
-      />,
+      <DealForm organizations={orgs} contacts={contacts} onSubmit={onSubmit} onCancel={() => {}} />,
     );
     await userEvent.selectOptions(screen.getByLabelText("Stage"), "Proposal");
     await fillNewDeal();
@@ -160,12 +149,7 @@ describe("DealForm new-deal probability (§1.4)", () => {
   it("flags manual when the user hand-edits the probability on a new deal", async () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     render(
-      <DealForm
-        organizations={orgs}
-        contacts={contacts}
-        onSubmit={onSubmit}
-        onCancel={() => {}}
-      />,
+      <DealForm organizations={orgs} contacts={contacts} onSubmit={onSubmit} onCancel={() => {}} />,
     );
     const prob = screen.getByLabelText("Probability (%)");
     await userEvent.clear(prob);

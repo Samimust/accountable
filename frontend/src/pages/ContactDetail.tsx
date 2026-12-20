@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../lib/api";
 import { StatusBadge, StageBadge, LateTag } from "../components/Badge";
@@ -13,7 +13,6 @@ import { useInvalidateAll } from "../lib/hooks";
 
 export default function ContactDetail() {
   const { id } = useParams();
-  const navigate = useNavigate();
   const invalidate = useInvalidateAll();
   const contactId = Number(id);
   const [logging, setLogging] = useState(false);
@@ -30,9 +29,9 @@ export default function ContactDetail() {
 
   return (
     <>
-      <span className="backlink" onClick={() => navigate("/contacts")}>
+      <Link className="backlink" to="/contacts">
         ← Contacts
-      </span>
+      </Link>
       <div className="pagehead">
         <div>
           <h1>{data.name}</h1>
@@ -60,12 +59,9 @@ export default function ContactDetail() {
             <dt>Organization</dt>
             <dd>
               {data.organization ? (
-                <span
-                  className="linklike"
-                  onClick={() => navigate(`/organizations/${data.organization!.id}`)}
-                >
+                <Link className="linklike" to={`/organizations/${data.organization.id}`}>
                   {data.organization.name}
-                </span>
+                </Link>
               ) : (
                 "—"
               )}
@@ -82,9 +78,9 @@ export default function ContactDetail() {
               {data.deals.map((d) => (
                 <li key={d.id}>
                   <div className="txt" style={{ flex: 1 }}>
-                    <span className="linklike" onClick={() => navigate(`/deals/${d.id}`)}>
+                    <Link className="linklike" to={`/deals/${d.id}`}>
                       {d.name}
-                    </span>
+                    </Link>
                     {d.is_late && (
                       <>
                         {" "}

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { type ColumnDef, createColumnHelper } from "@tanstack/react-table";
 import { api } from "../lib/api";
@@ -13,14 +13,17 @@ import { useInvalidateAll } from "../lib/hooks";
 const col = createColumnHelper<Organization>();
 
 export default function Organizations() {
-  const navigate = useNavigate();
   const invalidate = useInvalidateAll();
   const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<Organization | null>(null);
   const [adding, setAdding] = useState(false);
   const [deleting, setDeleting] = useState<Organization | null>(null);
 
-  const { data = [], isLoading, isError } = useQuery({
+  const {
+    data = [],
+    isLoading,
+    isError,
+  } = useQuery({
     queryKey: ["organizations"],
     queryFn: () => api.organizations(),
   });
@@ -41,12 +44,9 @@ export default function Organizations() {
         col.accessor("name", {
           header: "Name",
           cell: (c) => (
-            <span
-              className="linklike"
-              onClick={() => navigate(`/organizations/${c.row.original.id}`)}
-            >
+            <Link className="linklike" to={`/organizations/${c.row.original.id}`}>
               {c.getValue()}
-            </span>
+            </Link>
           ),
         }),
         col.accessor("industry", {
@@ -63,23 +63,17 @@ export default function Organizations() {
           enableSorting: false,
           cell: (c) => (
             <div className="row-actions">
-              <button
-                className="btn subtle btn-sm"
-                onClick={() => setEditing(c.row.original)}
-              >
+              <button className="btn subtle btn-sm" onClick={() => setEditing(c.row.original)}>
                 Edit
               </button>
-              <button
-                className="btn subtle btn-sm"
-                onClick={() => setDeleting(c.row.original)}
-              >
+              <button className="btn subtle btn-sm" onClick={() => setDeleting(c.row.original)}>
                 Delete
               </button>
             </div>
           ),
         }),
       ] as ColumnDef<Organization, unknown>[],
-    [navigate],
+    [],
   );
 
   return (

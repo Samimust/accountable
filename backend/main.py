@@ -4,10 +4,11 @@ stage_change activities, delete-blocking, the dashboard aggregate and meta."""
 from __future__ import annotations
 
 import os
+from collections.abc import Iterator
 from datetime import datetime, timezone
 from typing import Any
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 from sqlalchemy import delete, insert, select, update
@@ -18,7 +19,6 @@ from backend.dashboard import build_dashboard
 from backend.domain import (
     OPEN_STAGES,
     STAGES,
-    is_late,
     stage_default_probability,
 )
 from backend.seed import seed_if_empty
@@ -64,7 +64,7 @@ def set_engine(engine: Engine) -> None:
     _engine = engine
 
 
-def conn_dep() -> Connection:
+def conn_dep() -> Iterator[Connection]:
     engine = get_engine()
     with engine.begin() as conn:
         yield conn
@@ -166,7 +166,9 @@ def create_organization(
 ):
     values = {**payload.model_dump(), **_stamps_create()}
     res = conn.execute(insert(db.organizations).values(**values))
-    return repo.get_one(conn, db.organizations, res.inserted_primary_key[0])
+    return _require(
+        repo.get_one(conn, db.organizations, repo.new_id(res)), "Organization"
+    )
 
 
 @app.patch("/api/organizations/{org_id}", response_model=schemas.Organization)
@@ -248,7 +250,7 @@ def create_contact(
 ):
     values = {**payload.model_dump(), **_stamps_create()}
     res = conn.execute(insert(db.contacts).values(**values))
-    return repo.get_one(conn, db.contacts, res.inserted_primary_key[0])
+    return _require(repo.get_one(conn, db.contacts, repo.new_id(res)), "Contact")
 
 
 @app.patch("/api/contacts/{contact_id}", response_model=schemas.Contact)
@@ -343,11 +345,11 @@ def create_deal(payload: schemas.DealCreate, conn: Connection = Depends(conn_dep
     max_pos = conn.execute(
         select(db.deals.c.board_position).where(db.deals.c.stage == data["stage"])
     ).all()
-    data["board_position"] = (max(([p[0] for p in max_pos] or [0.0])) + 1000.0)
+    data["board_position"] = max(([p[0] for p in max_pos] or [0.0])) + 1000.0
 
     values = {**data, **_stamps_create()}
     res = conn.execute(insert(db.deals).values(**values))
-    deal = repo.get_one(conn, db.deals, res.inserted_primary_key[0])
+    deal = _require(repo.get_one(conn, db.deals, repo.new_id(res)), "Deal")
     return repo.deal_out(deal)
 
 
@@ -385,7 +387,7 @@ def update_deal(
 
     values = {**patch, **_stamp_update()}
     conn.execute(update(db.deals).where(db.deals.c.id == deal_id).values(**values))
-    return repo.deal_out(repo.get_one(conn, db.deals, deal_id))
+    return repo.deal_out(_require(repo.get_one(conn, db.deals, deal_id), "Deal"))
 
 
 @app.delete("/api/deals/{deal_id}", status_code=204)
@@ -426,7 +428,7 @@ def create_activity(
         data["happened_at"] = datetime.now(timezone.utc)
     values = {**data, **_stamps_create()}
     res = conn.execute(insert(db.activities).values(**values))
-    return repo.get_one(conn, db.activities, res.inserted_primary_key[0])
+    return _require(repo.get_one(conn, db.activities, repo.new_id(res)), "Activity")
 
 
 @app.patch("/api/activities/{activity_id}", response_model=schemas.Activity)

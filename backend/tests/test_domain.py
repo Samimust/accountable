@@ -4,9 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-import pytest
 
-from backend import domain
 from backend.domain import (
     expected_revenue,
     funnel_by_stage,
@@ -78,11 +76,11 @@ def test_is_late_closed_deal_never_late(frozen_clock):
 
 def test_expected_revenue_open_deals_only():
     deals = [
-        deal(stage="New", value=100_000, probability=10),       # 10_000
+        deal(stage="New", value=100_000, probability=10),  # 10_000
         deal(stage="Qualified", value=200_000, probability=25),  # 50_000
-        deal(stage="Negotiation", value=40_000, probability=75), # 30_000
-        deal(stage="Won", value=999_999, probability=100),       # excluded
-        deal(stage="Lost", value=999_999, probability=0),        # excluded
+        deal(stage="Negotiation", value=40_000, probability=75),  # 30_000
+        deal(stage="Won", value=999_999, probability=100),  # excluded
+        deal(stage="Lost", value=999_999, probability=0),  # excluded
     ]
     assert expected_revenue(deals) == 10_000 + 50_000 + 30_000
 
@@ -106,8 +104,8 @@ def test_expected_revenue_integer_cents_rounding():
 def test_trailing_12_months_oldest_first(frozen_clock):
     keys = trailing_12_months()
     assert len(keys) == 12
-    assert keys[-1] == (2026, 6)   # current month last
-    assert keys[0] == (2025, 7)    # 11 months back first
+    assert keys[-1] == (2026, 6)  # current month last
+    assert keys[0] == (2025, 7)  # 11 months back first
 
 
 def test_won_by_month_buckets_by_close_date(frozen_clock):

@@ -26,11 +26,7 @@ function Harness() {
   const [filter, setFilter] = useState("");
   return (
     <>
-      <input
-        aria-label="search"
-        value={filter}
-        onChange={(e) => setFilter(e.target.value)}
-      />
+      <input aria-label="search" value={filter} onChange={(e) => setFilter(e.target.value)} />
       <DataTable data={data} columns={columns} globalFilter={filter} />
     </>
   );

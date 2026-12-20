@@ -1,23 +1,11 @@
 // One place for the stage → colour mapping, reused on the board, the funnel
 // and deal badges (spec §2.7). Darkened inks are used for text/marks on white.
 
-export const STAGES = [
-  "New",
-  "Qualified",
-  "Proposal",
-  "Negotiation",
-  "Won",
-  "Lost",
-] as const;
+export const STAGES = ["New", "Qualified", "Proposal", "Negotiation", "Won", "Lost"] as const;
 
 export type Stage = (typeof STAGES)[number];
 
-export const OPEN_STAGES: Stage[] = [
-  "New",
-  "Qualified",
-  "Proposal",
-  "Negotiation",
-];
+export const OPEN_STAGES: Stage[] = ["New", "Qualified", "Proposal", "Negotiation"];
 
 export const DEFAULT_PROBABILITY: Record<Stage, number> = {
   New: 10,
