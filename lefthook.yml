@@ -1,0 +1,30 @@
+# Git hooks, managed by lefthook. Install into .git/hooks with:
+#   npx lefthook install
+#
+# The pre-commit hook formats the staged files, then runs lint, types and a
+# secret scan. Tests are intentionally skipped here so commits stay quick —
+# the full suite runs in `npm run check` and in CI.
+
+pre-commit:
+  parallel: false
+  jobs:
+    # 1. Format staged files in place, then re-stage them.
+    - name: format-frontend
+      glob: "frontend/**/*.{ts,tsx,js,jsx,json,css}"
+      run: npx prettier --write {staged_files}
+      stage_fixed: true
+
+    - name: format-backend
+      glob: "backend/**/*.py"
+      run: uv run ruff format {staged_files}
+      stage_fixed: true
+
+    # 2. Lint, types and secrets across the project (quick; no tests).
+    - name: lint
+      run: npm run check:lint
+
+    - name: types
+      run: npm run check:types
+
+    - name: secrets
+      run: npm run check:secrets
