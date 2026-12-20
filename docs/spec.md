@@ -59,14 +59,20 @@ is called out so it isn't missed.
    white and must be darkened for headings/body; charts and large fills can use the pure
    hues. This affects token definitions, not layout, but it's easy to forget and makes
    text fail contrast.
-9. **"Visually stunning" is a bar, not a checkbox.** Success criteria 7–8 require a human
-   to view every screen in a real browser with a clean console. Playwright tests are
-   necessary but explicitly not sufficient. Leave time for a real end-to-end walkthrough
-   before calling it done.
-10. **Scope discipline.** Several tempting features are explicitly out (auth, dark mode,
-    mobile layout, AI, integrations, other currencies, tags/custom fields, editable
-    stages, import/export). Dark-mode brand values exist in the skill but the product
-    ships light mode only; don't wire a theme toggle.
+9. **"Visually stunning" is a bar, not a checkbox.** Success criteria 7–9 require a human
+   to view every screen in a real browser, in both modes, with a clean console. Playwright
+   tests are necessary but explicitly not sufficient. Leave time for a real end-to-end
+   walkthrough before calling it done.
+10. **Scope discipline.** Several tempting features are explicitly out (auth, mobile
+    layout, AI, integrations, other currencies, tags/custom fields, editable stages,
+    import/export). Dark mode is **in** scope: the app ships light and dark, with a toggle
+    in the header (see §1.14 and §2.7).
+11. **Dark mode must stay in the tokens.** Both modes are driven by one set of colour
+    tokens; there must be no per-component light/dark overrides scattered through the code.
+    Light mode stays pixel-for-pixel as it is today apart from the new toggle, so the
+    change is additive. Sea Green and Marigold are darkened for small text on white and
+    lightened for small text on dark (Concern 8); charts, dialogs and toasts follow the
+    mode too, and dark-mode text meets the same contrast bar as light (§1.13, criterion 7).
 
 ---
 
@@ -76,7 +82,8 @@ is called out so it isn't missed.
 
 - One salesperson, using Accountable on their own computer, every day. The rest of the
   sales team joins later.
-- Runs fully locally, no internet needed to use it. Light mode, laptop/desktop screen.
+- Runs fully locally, no internet needed to use it. Light or dark mode (§1.14),
+  laptop/desktop screen.
 - Three documented commands (npm scripts at repo root): `npm run dev` (start),
   `npm test` (all tests), `npm run seed` (reset to sample data). Same on Mac, Linux,
   Windows.
@@ -198,7 +205,7 @@ running late; activities with some follow-ups due soon and some overdue.
 
 ### 1.12 Explicitly out of scope
 
-Sign-in / accounts / multi-user; dark mode; phone/mobile layout; AI features;
+Sign-in / accounts / multi-user; phone/mobile layout; AI features;
 email/calendar/phone integrations; non-USD currencies; reports beyond the dashboard;
 tags/custom fields; editing the pipeline stages; import/export. Sign-in, several people
 sharing the same data, a record of who did what, and making Accountable available beyond
@@ -206,8 +213,8 @@ the computer it runs on are for later.
 
 ### 1.13 Success criteria
 
-These are the acceptance tests for the product. Criterion 8 (a human uses it end to end
-in a real browser, every section and action, clean console) gates "done".
+These are the acceptance tests for the product. Criterion 9 (a human uses it end to end
+in a real browser, every section and action, in both modes, clean console) gates "done".
 
 1. Someone non-technical can start Accountable with the one documented command, open it
    in a browser and land on the dashboard, with sample data on every screen.
@@ -227,12 +234,32 @@ in a real browser, every section and action, clean console) gates "done".
    as upcoming or overdue until they're marked done.
 6. The dashboard's figures match the data, and they reflect a deal marked won or a new
    follow-up.
-7. Every screen is sharp, modern and professional, and follows the brand. The dashboard
-   is visually stunning, with a line chart, a bar chart and a visual of the pipeline.
-8. Before it's called done, someone has used it end to end in a real browser, the way a
-   salesperson would: every section and every action above, each screen checked by eye,
-   with no errors in the browser's console. Passing tests is necessary, but it isn't
-   enough.
+7. Every screen is sharp, modern and professional, and follows the brand, in both light
+   and dark mode. The dashboard is visually stunning, with a line chart, a bar chart and a
+   visual of the pipeline.
+8. The mode toggle is on every section. Switching to dark restyles every screen — tables,
+   detail pages, the pipeline board, charts, dialogs and toasts — and the choice survives a
+   refresh and a restart. Light stays the default for a fresh install, and light mode looks
+   exactly as it did before the toggle existed. Dark-mode text meets the same contrast bar
+   as light.
+9. Before it's called done, someone has used it end to end in a real browser, the way a
+   salesperson would: every section and every action above, each screen checked by eye in
+   both light and dark mode, with no errors in the browser's console. Passing tests is
+   necessary, but it isn't enough.
+
+### 1.14 Light and dark mode
+
+- The app has two modes, **light** and **dark**. Light is the default for a fresh install.
+- A **toggle in the header** switches between them. It is on every section, so the mode can
+  be changed from any screen. It offers light or dark only; it does **not** follow the
+  device's own dark-mode setting.
+- The chosen mode persists in the browser and survives a refresh and a restart, the same as
+  the rest of the app's state. (It is a per-browser preference, not server data, so
+  `npm run seed` does not touch it.)
+- Switching mode restyles the whole app — the shell and nav, tables, detail pages, the
+  pipeline board, charts, dialogs and toasts — with no screen left in the other mode.
+- Light mode looks exactly as it does today apart from the toggle; dark mode is the only
+  addition. Dark-mode text meets the same contrast bar as light (§1.13, criterion 7).
 
 ---
 
@@ -256,7 +283,7 @@ in a real browser, every section and action, clean console) gates "done".
   ORM models required). SQLite local file. Serves a JSON API. Seeds sample data when the
   DB is new. Pydantic schemas for request/response validation.
 - **Frontend** (`frontend/`, npm workspace): React + TypeScript + Vite. Gets all data
-  from the backend API. Light mode only.
+  from the backend API. Light and dark mode, chosen by a header toggle (§1.14, §2.7).
 - **e2e** (`e2e/`): Playwright Test against real Google Chrome; starts the app itself.
 - Repo root: `package.json` (scripts + `frontend/` workspace), `pyproject.toml` +
   `uv.lock`.
@@ -388,7 +415,7 @@ frontend converts to/from dollars only for display and input.
 ### 2.6 Frontend structure
 
 - **Shell**: left nav (Dashboard, Organizations, Contacts, Deals, Pipeline), brand header.
-  Light mode.
+  The header holds the **light/dark mode toggle** (§1.14, §2.7); it shows on every section.
 - **Reusable table component** wrapping TanStack Table: search, sortable headers, add
   button, row edit/delete, and a delete-confirm dialog that reads the 409 blocker payload.
 - **Detail pages** for org / contact / deal, each showing linked records and (contact,
@@ -403,26 +430,44 @@ frontend converts to/from dollars only for display and input.
 - Data via TanStack Query; mutations invalidate the dashboard and board so totals stay
   correct (criteria 4 and 6).
 
-### 2.7 Brand application (light mode)
+### 2.7 Brand application (light and dark mode)
 
 From the brand skill:
 
 - **Fonts** (Google Fonts): Instrument Sans (headings + body); Instrument Serif (a
-  tagline/quote accent only); JetBrains Mono (money, counts, IDs).
-- **Surfaces**: page background `#F0F4F5`; white panels and cards, rounded, **no outline**.
-  No single-edge panel borders; no single-line border across the top of the page.
+  tagline/quote accent only); JetBrains Mono (money, counts, IDs). Fonts are the same in
+  both modes.
+- **Surfaces**:
+  - *Light:* page background `#F0F4F5`; white panels and cards.
+  - *Dark:* page background `#04232E`; black panels and cards.
+  - Both modes: rounded, **no outline**. No single-edge panel borders; no single-line
+    border across the top of the page.
 - **Colour roles**:
   - Primary Sea Green `#06D6A0`, Secondary Marigold `#FFC145`, Tertiary Coral `#F78C6B`
     for three-way groupings (pipeline stages, chart series). Add Information Cerulean
-    `#118AB2` fourth, Highlight/alert Raspberry `#EF476F` fifth.
-  - Ink on light: Midnight `#073B4C`.
-  - **Darken Sea Green and Marigold for small text/headings on white** (they fail contrast
-    at full brightness); full hues are fine for large fills and chart marks (Concern 8).
+    `#118AB2` fourth, Highlight/alert Raspberry `#EF476F` fifth. These brand hues are the
+    same in both modes for large fills and chart marks.
+  - **Ink:** Midnight `#073B4C` on light, Sea Mist `#CDD8DB` on dark.
+  - Sea Green and Marigold fail contrast for small text at full brightness, so **darken
+    them for small text/headings on the light page and lighten them for small text on the
+    dark page** (Concern 8); full hues stay fine for large fills and chart marks in both
+    modes.
+- **Tokens, one source of truth (Concern 11):** every colour above is a token with a light
+  value and a dark value, defined in one place (e.g. CSS custom properties on a root
+  `data-theme` / class that the toggle flips). Components read tokens only — no component
+  carries its own light-vs-dark branch, and no hex literal is repeated at a use site. This
+  is what keeps light mode byte-identical to today and makes dark mode a token swap rather
+  than a rewrite.
 - **Stage → colour** (five open+terminal, so use the ordered palette): e.g. New = Sea
   Green, Qualified = Marigold, Proposal = Coral, Negotiation = Cerulean, with Won/Lost
   shown distinctly (Won green-forward, Lost Raspberry/muted). Keep this mapping in one
-  place and reuse it on the board, the funnel and deal badges.
-- **Late** indicator: Raspberry accent (alert role) on late deal rows and cards.
+  place (as tokens, per above) and reuse it on the board, the funnel and deal badges in
+  both modes.
+- **Late** indicator: Raspberry accent (alert role) on late deal rows and cards, in both
+  modes.
+- **Charts, dialogs and toasts** follow the active mode: chart surfaces, axes, gridlines,
+  tooltips and legends read the same tokens as the rest of the app, and modal/toast
+  backgrounds use the mode's panel colour (per `dataviz` for chart design).
 - **Tone**: plain business English, short labels, no jargon, no exclamation marks, money
   always with its currency (USD, `$`). No LLM-smell phrasing.
 
@@ -435,16 +480,18 @@ DB):
   with a frozen clock), probability rule on stage change, `stage_change` activity
   creation, delete-blocking payloads, CRUD and dashboard aggregates.
 - **Frontend (Vitest)**: table (search/sort), delete-dialog copy from blocker payload,
-  board totals recompute, chart data shaping, forms/validation.
-- **e2e (Playwright + Chrome)**: the full walkthrough backing criteria 1–8 — start →
+  board totals recompute, chart data shaping, forms/validation, and the mode toggle
+  (default is light, toggling flips the theme token, the choice is read back from storage).
+- **e2e (Playwright + Chrome)**: the full walkthrough backing criteria 1–9 — start →
   dashboard with sample data; add/search/sort/edit/delete each record (incl. a blocked
   delete showing the right text); filter contacts by status; drag on the board (across
   columns and within a column) and confirm stage, probability and totals change and
   survive a refresh; log an activity + follow-up and see it in the timeline and dashboard;
   mark a deal Won and see the dashboard update; add a deal in a column; confirm late deals
-  stand out. Assert **no console errors**.
-- Criterion 8's human walkthrough is a release gate on top of the automated suite, not
-  replaced by it (Concern 9).
+  stand out; **toggle dark mode and confirm it takes effect and is still set after a
+  reload** (criterion 8). Assert **no console errors**.
+- Criterion 9's human walkthrough — every screen by eye in both modes — is a release gate
+  on top of the automated suite, not replaced by it (Concern 9).
 
 ### 2.9 Running & resetting
 
