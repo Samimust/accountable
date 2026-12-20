@@ -29,13 +29,24 @@ is implemented and the full test suite is green.
   the five sections with detail pages and timelines, the dnd-kit pipeline board
   with persisted positions and live totals, and the dashboard charts (Recharts
   line + bar, SVG tapering funnel) following mockup A.
-- **Tests**: 33 pytest (domain, API, dashboard, frozen clock), 17 Vitest
-  (money, blockers, pipeline totals, chart shaping, DataTable, DeleteDialog),
-  10 Playwright e2e (the full walkthrough against real Chrome). `npm test` runs
-  all three and passes; the e2e suite starts the app itself against its own DB.
+- **Tests**: 33 pytest (domain, API, dashboard, frozen clock), 46 Vitest
+  (money, blockers, pipeline totals, chart shaping, DataTable, DeleteDialog,
+  DealForm, theme helpers + hook, ThemeToggle), Playwright e2e (the full
+  walkthrough plus the dark-mode toggle/persistence check, against real Chrome).
+  `npm test` runs all three and passes; the e2e suite starts the app itself
+  against its own DB.
 - **Human walkthrough** (criterion 8): every screen checked by eye in a real
   browser; drag across and within columns persists and updates totals live;
   late deals stand out; no console errors.
+- **Dark mode** (branch `dark-mode`): a light/dark toggle in the sidebar,
+  defaulting to light and remembered across reloads. Colours live in one place
+  as CSS tokens — the light `:root` plus a `[data-theme="dark"]` override block
+  in `brand.css` — with the former scattered hex literals in `app.css`, the
+  charts and `Badge` migrated onto those tokens (no new dependencies). The
+  attribute is set from storage by a tiny inline script in `index.html` before
+  first paint, so dark users see no flash. Charts, dialogs and timeline messages
+  follow the mode; dark text clears the same WCAG bar as light. Screenshots of
+  the dashboard and pipeline in both modes are in `docs/changes/dark-mode/`.
 
 ## Review findings (branch `mvp` vs `main`) — fixed
 

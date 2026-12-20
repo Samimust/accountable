@@ -30,10 +30,69 @@
   --ink-faint: #7b949c;
   --hair: #e4ebed;
 
+  /* Text that sits on a brand-coloured fill (buttons, the active tab, the
+     sidebar wordmark, funnel band labels). White on light; stays light on dark. */
+  --on-fill: #ffffff;
+
+  /* Neutral and interaction surfaces */
+  --neutral: #eef3f4; /* neutral chip / timeline note / chart gridline */
+  --row-hover: #fafcfc; /* table row hover */
+  --green-hover: #05c492; /* primary button hover */
+
+  /* Status/stage tints behind badges and timeline icons */
+  --tint-marigold: #fff1d4;
+  --tint-cerulean: #e7f2f6;
+  --tint-green: #e7f7f1;
+  --tint-raspberry: #fde3ea;
+
   --radius: 16px;
   --radius-sm: 11px;
   --shadow: 0 1px 2px rgba(7, 59, 76, 0.04), 0 6px 24px rgba(7, 59, 76, 0.06);
   --shadow-card: 0 1px 2px rgba(7, 59, 76, 0.05);
+  --shadow-dialog: 0 20px 60px rgba(7, 59, 76, 0.25);
+  --overlay: rgba(7, 59, 76, 0.4); /* modal backdrop scrim */
+}
+
+/* Dark mode — a token swap only; layout, radius and spacing are unchanged.
+   Surfaces from the brand skill (page #04232E, black panels, Sea Mist ink).
+   Sea Green and Marigold are lightened here for small text and marks. */
+:root[data-theme="dark"] {
+  /* Darkened steps become lightened steps for text/marks on dark */
+  --green-ink: #34e0b4;
+  --marigold-ink: #ffce6a;
+  --coral-ink: #ff9b7d;
+  --cerulean-ink: #4db8da;
+  --raspberry-ink: #ff6b8e;
+
+  /* Surfaces */
+  --page: #04232e;
+  --panel: #03181f;
+  --col-bg: #021116;
+
+  /* Ink */
+  --ink: #cdd8db;
+  --ink-soft: #9fb0b5;
+  --ink-faint: #70868d;
+  --hair: #0e2d39;
+
+  --on-fill: #ffffff;
+
+  /* Neutral and interaction surfaces */
+  --neutral: #13262d;
+  --row-hover: #06222c;
+  --green-hover: #2bc89f;
+
+  /* Status/stage tints: dark, saturated versions of each hue */
+  --tint-marigold: #3a2e10;
+  --tint-cerulean: #0e2a33;
+  --tint-green: #0d2b24;
+  --tint-raspberry: #3a1420;
+
+  /* Shadows read as dark halos on dark surfaces */
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 24px rgba(0, 0, 0, 0.45);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --shadow-dialog: 0 20px 60px rgba(0, 0, 0, 0.6);
+  --overlay: rgba(0, 0, 0, 0.6);
 }
 
 * {

@@ -48,7 +48,7 @@ export function Funnel({ data }: { data: FunnelPoint[] }) {
                 fontFamily="JetBrains Mono, monospace"
                 fontSize={13}
                 fontWeight={600}
-                fill="#fff"
+                fill="var(--on-fill)"
                 textAnchor="middle"
               >
                 {formatUSDCompact(Math.round(d.value * 100))}

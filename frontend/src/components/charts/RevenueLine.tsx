@@ -9,8 +9,11 @@ import {
 } from "recharts";
 import type { RevenuePoint } from "../../lib/charts";
 
-const AXIS = "#7b949c";
-const GREEN = "#07a37c";
+// SVG presentation attributes accept CSS custom properties, so the axes,
+// gridlines and area follow the theme without any JS colour computation.
+const AXIS = "var(--ink-faint)";
+const GREEN = "var(--green-ink)";
+const GRID = "var(--neutral)";
 
 function money(v: number): string {
   if (v >= 1000) return `$${(v / 1000).toFixed(0)}k`;
@@ -27,7 +30,7 @@ export function RevenueLine({ data }: { data: RevenuePoint[] }) {
             <stop offset="1" stopColor={GREEN} stopOpacity={0} />
           </linearGradient>
         </defs>
-        <CartesianGrid stroke="#eef3f4" vertical={false} />
+        <CartesianGrid stroke={GRID} vertical={false} />
         <XAxis
           dataKey="short"
           tick={{ fill: AXIS, fontSize: 11 }}
@@ -47,6 +50,8 @@ export function RevenueLine({ data }: { data: RevenuePoint[] }) {
           contentStyle={{
             borderRadius: 10,
             border: "none",
+            background: "var(--panel)",
+            color: "var(--ink)",
             boxShadow: "0 6px 24px rgba(7,59,76,.12)",
             fontSize: 12,
           }}

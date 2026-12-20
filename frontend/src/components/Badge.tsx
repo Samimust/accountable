@@ -8,7 +8,7 @@ export function StatusBadge({ status }: { status: ContactStatus }) {
 
 export function StageBadge({ stage }: { stage: Stage }) {
   return (
-    <span className="badge" style={{ background: "#eef3f4", color: "var(--ink)" }}>
+    <span className="badge" style={{ background: "var(--neutral)", color: "var(--ink)" }}>
       <span className="dot" style={{ background: STAGE_COLOR[stage] }} />
       {stage}
     </span>

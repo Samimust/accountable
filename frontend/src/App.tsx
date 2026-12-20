@@ -8,6 +8,7 @@ import Deals from "./pages/Deals";
 import DealDetailPage from "./pages/DealDetail";
 import Pipeline from "./pages/Pipeline";
 import { IconContacts, IconDashboard, IconDeals, IconOrgs, IconPipeline } from "./components/Icons";
+import { ThemeToggle } from "./components/ThemeToggle";
 
 function Sidebar() {
   return (
@@ -40,6 +41,7 @@ function Sidebar() {
         Pipeline
       </NavLink>
       <div className="sp" />
+      <ThemeToggle />
       <div className="who">
         <div className="av">SM</div>
         <div>
