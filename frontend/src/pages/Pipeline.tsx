@@ -68,8 +68,13 @@ export default function Pipeline() {
     onSuccess: invalidate,
   });
   const moveM = useMutation({
-    mutationFn: ({ id, patch }: { id: number; patch: Partial<Deal> }) =>
+    mutationFn: ({ id, patch }: { id: number; patch: Partial<Deal>; prev: Deal[] }) =>
       api.updateDeal(id, patch),
+    // Roll the optimistic move back if the server rejects it; otherwise the
+    // card would sit in its new slot until a manual refresh.
+    onError: (_err, vars) => {
+      setDeals(vars.prev);
+    },
     onSuccess: invalidate,
   });
 
@@ -123,10 +128,11 @@ export default function Pipeline() {
       optimistic.probability_is_manual = false;
     }
 
-    setDeals((prev) =>
-      prev.map((d) => (d.id === dealId ? { ...d, ...optimistic } : d)),
+    const prev = deals;
+    setDeals((cur) =>
+      cur.map((d) => (d.id === dealId ? { ...d, ...optimistic } : d)),
     );
-    moveM.mutate({ id: dealId, patch });
+    moveM.mutate({ id: dealId, patch, prev });
   }
 
   return (

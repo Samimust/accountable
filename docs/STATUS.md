@@ -37,6 +37,51 @@ is implemented and the full test suite is green.
   browser; drag across and within columns persists and updates totals live;
   late deals stand out; no console errors.
 
+## Review findings (branch `mvp` vs `main`) — fixed
+
+A review against `docs/REVIEW.md` (Bugs / Security / Spec) found one Important
+issue and four nits, all now fixed:
+
+- **Important — editing a deal silently flipped `probability_is_manual` to
+  true (broke §1.4).** The deal form always sent `probability` on every save,
+  and the backend treated any `probability` in the patch as a hand-set value,
+  so editing any field (e.g. a rename) marked an otherwise-default deal as
+  "manual". Fixed by honouring an explicit `probability_is_manual` flag from the
+  client: the form sends the flag it computes, and the backend uses it rather
+  than inferring manual-ness from field presence.
+- **Nit — failed board drag wasn't rolled back.** The pipeline's optimistic
+  move had no `onError`; a failed PATCH left the card in its new slot until a
+  refresh. Added a rollback that restores the pre-move state.
+- **Nit — CORS was wide open** (`allow_origins=["*"]`). Narrowed to the local
+  dev origins; overridable with `ACCOUNTABLE_CORS_ORIGINS`.
+- **Nit — deal value edit could lose sub-dollar cents.** The value field used
+  whole-dollar steps; switched to `step="0.01"` so the cents-everywhere
+  invariant survives the edit UI.
+- **Nit — contact-belongs-to-org wasn't enforced server-side.** The deal
+  endpoints now validate that `primary_contact_id` belongs to the deal's
+  organization (422 otherwise), matching §2.3.
+
+### Second review pass — fixed
+
+A follow-up review found one more Important issue and three nits, all now fixed:
+
+- **Important — a new deal created at a non-New stage was mis-flagged manual at
+  the wrong probability (broke §1.4).** In the Deals "Add" modal the stage
+  dropdown is free, but the form's auto-sync left the probability at the New
+  default (10) when the user switched to, say, Proposal without touching it; on
+  submit that read as "manual 10%" instead of the Proposal default of 50%.
+  Fixed by tracking whether the user actually edited the probability field: a
+  new deal follows the stage default (manual=false) until the field is touched.
+- **Nit — the create path had no stage-override safety net.** `create_deal`
+  trusted the client's probability outright. It now re-derives the probability
+  from the stage default whenever `probability_is_manual` is not true, so the
+  backend is correct regardless of any form bug (mirroring the update path).
+- **Nit — the new-deal stage-switch case was untested.** Added backend and
+  frontend tests covering "create at a non-default stage without touching
+  probability".
+- **Nit — stray triple blank line** between `contact_in_org` and `deal_out` in
+  `backend/repo.py`; removed.
+
 ## How to run the app
 
 Prerequisites: Node 24+ and [`uv`](https://docs.astral.sh/uv/). From the repo root:

@@ -33,7 +33,19 @@ def list_all(conn: Connection, table) -> list[dict[str, Any]]:
     return [_row_to_dict(r) for r in rows]
 
 
-# --- Deals: derived + stage rule -------------------------------------------
+# --- Deals: validation + derived + stage rule ------------------------------
+
+
+def contact_in_org(conn: Connection, contact_id: int, org_id: int) -> bool:
+    """True if the contact exists and belongs to the given organization.
+
+    A deal's primary contact must belong to the deal's organization (§2.3).
+    """
+    row = conn.execute(
+        select(db.contacts.c.organization_id).where(db.contacts.c.id == contact_id)
+    ).first()
+    return row is not None and row[0] == org_id
+
 
 
 def deal_out(deal: dict[str, Any]) -> dict[str, Any]:
@@ -64,15 +76,25 @@ def resolve_probability(
     """Decide the probability and the manual flag after an update.
 
     Rules (§1.4):
-      - A probability given explicitly in the patch is a manual value.
-      - On a stage change, the new stage's default wins and the manual flag
-        clears — unless the same patch also sets probability by hand.
+      - A stage change always wins: the new stage's default is applied and the
+        manual flag clears — unless the same patch sets the probability by hand.
+      - A probability given in the patch is hand-set. The caller may say so
+        explicitly with `probability_is_manual`; when it doesn't, a probability
+        in the patch is taken as manual. This lets a client re-send the current
+        probability on an unrelated edit (flag=false) without flipping it to
+        manual (§1.4 bug: editing any field marked a default deal as manual).
       - Otherwise the current probability and manual flag are kept.
     """
     prob_given = "probability" in patch and patch["probability"] is not None
+    manual_given = patch.get("probability_is_manual")
 
     if prob_given:
-        return int(patch["probability"]), True
+        is_manual = bool(manual_given) if manual_given is not None else True
+        # A stage change in the same patch still overrides unless the
+        # probability is explicitly flagged manual.
+        if stage_changed and not is_manual:
+            return stage_default_probability(new_stage), False
+        return int(patch["probability"]), is_manual
     if stage_changed:
         return stage_default_probability(new_stage), False
     return int(current["probability"]), bool(current["probability_is_manual"])

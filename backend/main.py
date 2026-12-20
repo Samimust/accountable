@@ -3,6 +3,7 @@ stage_change activities, delete-blocking, the dashboard aggregate and meta."""
 
 from __future__ import annotations
 
+import os
 from datetime import datetime, timezone
 from typing import Any
 
@@ -24,9 +25,24 @@ from backend.seed import seed_if_empty
 
 app = FastAPI(title="Accountable API")
 
+# Local single-user app: only the dev frontend needs cross-origin access.
+# Overridable with ACCOUNTABLE_CORS_ORIGINS (comma-separated) if the dev server
+# runs on a different host/port.
+_DEFAULT_CORS_ORIGINS = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+]
+_cors_origins = [
+    o.strip()
+    for o in os.environ.get(
+        "ACCOUNTABLE_CORS_ORIGINS", ",".join(_DEFAULT_CORS_ORIGINS)
+    ).split(",")
+    if o.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=_cors_origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -98,8 +114,6 @@ def health() -> dict[str, str]:
 def test_reset() -> dict[str, str]:
     """Reseed the database. Enabled only when ACCOUNTABLE_ALLOW_RESET is set,
     so the e2e suite can isolate tests. Never available in normal runs."""
-    import os
-
     from backend.seed import reset
 
     if not os.environ.get("ACCOUNTABLE_ALLOW_RESET"):
@@ -305,12 +319,25 @@ def get_deal(deal_id: int, conn: Connection = Depends(conn_dep)):
 @app.post("/api/deals", status_code=201)
 def create_deal(payload: schemas.DealCreate, conn: Connection = Depends(conn_dep)):
     data = payload.model_dump()
-    # Probability: use the supplied one (manual) or the stage default.
-    if data.get("probability") is None:
+    # The primary contact must belong to the deal's organization (§2.3).
+    if not repo.contact_in_org(
+        conn, data["primary_contact_id"], data["organization_id"]
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail="primary_contact_id must belong to the deal's organization.",
+        )
+    # Probability (§1.4). Honour an explicit manual flag; otherwise a deal takes
+    # its stage's default. We re-derive the default here rather than trusting a
+    # supplied probability when the deal isn't flagged manual, so a client that
+    # sends a stale/default-for-the-wrong-stage value can't create a deal at the
+    # wrong probability.
+    manual = bool(data.get("probability_is_manual"))
+    if manual and data.get("probability") is not None:
+        data["probability_is_manual"] = True
+    else:
         data["probability"] = stage_default_probability(data["stage"])
         data["probability_is_manual"] = False
-    else:
-        data["probability_is_manual"] = True
 
     # board_position: append to the end of the target stage column.
     max_pos = conn.execute(
@@ -330,6 +357,17 @@ def update_deal(
 ):
     current = _require(repo.get_one(conn, db.deals, deal_id), "Deal")
     patch = payload.model_dump(exclude_unset=True)
+
+    # If the org or the primary contact is being changed, keep them consistent:
+    # the primary contact must belong to the deal's organization (§2.3).
+    if "organization_id" in patch or "primary_contact_id" in patch:
+        eff_org = patch.get("organization_id", current["organization_id"])
+        eff_contact = patch.get("primary_contact_id", current["primary_contact_id"])
+        if not repo.contact_in_org(conn, eff_contact, eff_org):
+            raise HTTPException(
+                status_code=422,
+                detail="primary_contact_id must belong to the deal's organization.",
+            )
 
     new_stage = patch.get("stage", current["stage"])
     stage_changed = "stage" in patch and patch["stage"] != current["stage"]

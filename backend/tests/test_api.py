@@ -156,6 +156,100 @@ def test_manual_probability_kept_then_cleared_on_move(client):
     assert body["probability_is_manual"] is False
 
 
+def test_non_probability_edit_keeps_default_not_manual(client):
+    # Regression (§1.4): editing an unrelated field must not flip a
+    # stage-default deal to manual. The client re-sends the probability with an
+    # explicit probability_is_manual=False, which the server must honour.
+    oid = _make_org(client)
+    cid = _make_contact(client, oid)
+    deal = _make_deal(client, oid, cid, stage="Qualified")
+    assert deal["probability_is_manual"] is False
+    r = client.patch(
+        f"/api/deals/{deal['id']}",
+        json={"name": "Renamed", "probability": 25, "probability_is_manual": False},
+    )
+    body = r.json()
+    assert body["probability"] == 25
+    assert body["probability_is_manual"] is False
+
+
+def test_create_non_new_stage_uses_stage_default_not_manual(client):
+    # Regression (§1.4): creating a deal at a non-New stage without the manual
+    # flag must take that stage's default, even if a stale/other probability is
+    # sent — and must not be flagged manual.
+    oid = _make_org(client)
+    cid = _make_contact(client, oid)
+    r = client.post(
+        "/api/deals",
+        json={
+            "name": "Proposal deal",
+            "organization_id": oid,
+            "primary_contact_id": cid,
+            "stage": "Proposal",
+            "probability": 10,  # stale New default; should be ignored
+        },
+    )
+    assert r.status_code == 201, r.text
+    body = r.json()
+    assert body["probability"] == 50
+    assert body["probability_is_manual"] is False
+
+
+def test_create_with_explicit_manual_probability(client):
+    oid = _make_org(client)
+    cid = _make_contact(client, oid)
+    r = client.post(
+        "/api/deals",
+        json={
+            "name": "Hand-set deal",
+            "organization_id": oid,
+            "primary_contact_id": cid,
+            "stage": "Proposal",
+            "probability": 65,
+            "probability_is_manual": True,
+        },
+    )
+    assert r.status_code == 201, r.text
+    body = r.json()
+    assert body["probability"] == 65
+    assert body["probability_is_manual"] is True
+
+
+def test_explicit_manual_flag_is_honoured(client):
+    oid = _make_org(client)
+    cid = _make_contact(client, oid)
+    deal = _make_deal(client, oid, cid, stage="Proposal")
+    # Set the default value by hand (flagged manual): must stay manual.
+    r = client.patch(
+        f"/api/deals/{deal['id']}",
+        json={"probability": 50, "probability_is_manual": True},
+    )
+    assert r.json()["probability_is_manual"] is True
+
+
+def test_deal_contact_must_belong_to_org(client):
+    oid1 = _make_org(client, "Org One")
+    oid2 = _make_org(client, "Org Two")
+    cid2 = _make_contact(client, oid2)  # contact in the other org
+    r = client.post(
+        "/api/deals",
+        json={
+            "name": "Mismatch",
+            "organization_id": oid1,
+            "primary_contact_id": cid2,
+            "stage": "New",
+        },
+    )
+    assert r.status_code == 422
+    # And on update: moving the contact to one outside the org is rejected.
+    cid1 = _make_contact(client, oid1)
+    deal = _make_deal(client, oid1, cid1)
+    r = client.patch(
+        f"/api/deals/{deal['id']}", json={"primary_contact_id": cid2}
+    )
+    assert r.status_code == 422
+
+
 def test_stage_change_writes_activity(client):
     oid = _make_org(client)
     cid = _make_contact(client, oid)
