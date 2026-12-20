@@ -27,4 +27,8 @@ end-to-end tests).
 
 Fix what the checks find; don't weaken a rule to make them pass.
 
+## Deploy
+
+At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md`.
+
 
