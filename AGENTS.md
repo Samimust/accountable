@@ -4,7 +4,12 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 
 ## Where to find things
 
-- `docs/spec.md`: the whole product as it stands today — read this first
+- `docs/spec.md`: a short summary of the whole product, with an index to the area files —
+  read this first
+- `docs/specs/`: the detailed spec, split by product area (one file each, e.g.
+  `docs/specs/deals.md`). After `docs/spec.md`, read only the area files the current change
+  touches. When a change affects an area, keep its file up to date in the same change, so
+  `docs/specs/` always describes the product as it stands.
 - `docs/STANDARDS.md`: how to write code in this repo — read before coding
 - `docs/TECH_STACK.md`: the stack
 - `docs/STATUS.md`: what's done so far
