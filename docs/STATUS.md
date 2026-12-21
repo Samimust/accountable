@@ -112,6 +112,40 @@ one Important issue, since fixed; the four nits are tracked but not all actioned
   `useTheme()` but only `ThemeToggle` does — harmless today, but a second caller
   would fork the state (consider a shared context or a note).
 
+### UI-check follow-ups (dashboard + pipeline) — fixed
+
+A browser UI-check of the dashboard and pipeline surfaced three clear issues, all
+fixed:
+
+- **Recent activity icons collapsed to left-edge slivers.** The `.ai` icon-tile
+  sizing (width/height/`flex: none`) lived only under `.timeline .ai`, so the
+  dashboard's `.act` list (which reuses the same tiles) had no fixed size and the
+  flex row squished each tile to a colored bar — reading like the single-edge
+  border the brand skill says to avoid. Shared the sizing rule with `.act .ai` in
+  `app.css`.
+- **Revenue line over-smoothed.** `RevenueLine.tsx` used `type="monotone"`, whose
+  curve dipped to $0 between months and overshot, misrepresenting the data.
+  Changed to `type="linear"`.
+- **Dark-mode panels/cards separated weakly.** Panels (`--panel`) and columns
+  (`--col-bg`) are black (brand rule) but darker than the page, so a drop shadow
+  barely reads on the dark page and surfaces ran together. A first attempt lightened
+  the surfaces to teal (`#0a2f3c`/`#072634`); review caught that this broke the
+  brand's "black panels" rule, dropped `--ink-faint` below the §1.13 small-text
+  contrast bar (4.75 → 3.69), and nearly erased `--hair` dividers — all for almost
+  no extra separation (panel-vs-page 1.11 → 1.16). Reverted. Instead kept the black
+  surfaces and added a `--panel-edge` hairline (dark `#15404e`, transparent in light)
+  as a **full** rounded outline on panels, KPI tiles, cards and columns — brand bans
+  single-edge borders, not even outlines. Separation now comes from the border
+  (1.4–1.7:1 against the surrounds), contrast is restored, and light mode is byte-
+  identical (edge transparent).
+
+Verified by eye in a real browser, light and dark, console clean in both.
+`npm run check:quick` passes.
+Other UI-check notes left for the user to judge: drag-and-drop and card-click
+behavior (needs manual verification — Playwright has no mouse-drag tool), the
+funnel stage-color mapping vs spec §2.7's "e.g." suggestion, the hexagon funnel
+shape, and the close-date field's locale date format.
+
 ## How to run the app
 
 Prerequisites: Node 24+ and [`uv`](https://docs.astral.sh/uv/). From the repo root:

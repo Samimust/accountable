@@ -57,7 +57,7 @@ export function RevenueLine({ data }: { data: RevenuePoint[] }) {
           }}
         />
         <Area
-          type="monotone"
+          type="linear"
           dataKey="revenue"
           stroke={GREEN}
           strokeWidth={2.5}

@@ -23,6 +23,10 @@
   --page: #f0f4f5;
   --panel: #ffffff;
   --col-bg: #e9eff0;
+  /* Panel/card/column outline. None in light mode — white surfaces on the light
+     page already separate via their shadow. Dark mode sets a hairline (see
+     --panel-edge there) because a drop shadow barely reads on a dark page. */
+  --panel-edge: transparent;
 
   /* Ink */
   --ink: #073b4c;
@@ -69,10 +73,16 @@
   --cerulean-ink: #4db8da;
   --raspberry-ink: #ff6b8e;
 
-  /* Surfaces */
+  /* Surfaces — black panels and cards on the dark page (brand skill). They are
+     darker than the page, so a drop shadow alone barely reads; the --panel-edge
+     hairline below gives each surface a full rounded outline for separation. */
   --page: #04232e;
   --panel: #03181f;
   --col-bg: #021116;
+  /* Even hairline around panels/cards/columns in dark mode (not a single-edge
+     border — brand bans those, not full outlines). Transparent in light mode,
+     where the shadow on a light page already separates surfaces. */
+  --panel-edge: #15404e;
 
   /* Ink */
   --ink: #cdd8db;
