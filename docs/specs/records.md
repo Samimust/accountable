@@ -19,7 +19,9 @@ there's no separate leads list.
 ## Behaviour on every table
 
 - Search box, click-to-sort column headers, "add new" action, and edit + delete per row.
-  Adding a record from a table is how a new deal, lead or customer is created.
+  Adding a record from a table is how a new deal, lead or customer is created. (This
+  per-table search is separate from the top-bar search across all three record kinds in
+  accounts.md.)
 - **Delete asks first.** The dialog says what will happen to linked records.
 - **Delete is blocked while links remain.** An organization with any contacts or deals,
   or a contact with any deals or activities, cannot be deleted. The dialog names the
@@ -36,7 +38,8 @@ there's no separate leads list.
 
 The contact detail page shows its organization and its timeline; the organization detail
 page shows its contacts and deals. The deal detail page is covered in deals.md and the
-timeline in activities.md.
+timeline in activities.md. Every detail page also shows **who added** the record (see
+accounts.md).
 
 ## Reusable table component
 
