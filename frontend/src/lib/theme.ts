@@ -1,75 +1,112 @@
-// One source for the light/dark choice: the type, the storage key, the pure
-// read/write helpers, and the hook the toggle and the app shell use. The choice
-// is driven onto `<html data-theme>`, which the token blocks in brand.css key off.
+// One source for the theme choice: the types, the storage key, the pure
+// read/write + resolve helpers, and the hook the user menu and the app shell
+// use. The *resolved* mode (light or dark) is driven onto `<html data-theme>`,
+// which the token blocks in brand.css key off. The stored *preference* may also
+// be "system", which follows the device's own light/dark setting and tracks it
+// live while the app is open.
 
 import { useCallback, useEffect, useState } from "react";
 
-export type Theme = "light" | "dark";
+/** What the user chose. "system" defers to the device. */
+export type ThemePreference = "light" | "dark" | "system";
+
+/** The concrete mode the app renders in — what lands on `data-theme`. */
+export type ResolvedTheme = "light" | "dark";
 
 export const THEME_STORAGE_KEY = "accountable.theme";
 
-const DEFAULT_THEME: Theme = "light";
+const DEFAULT_PREFERENCE: ThemePreference = "light";
 
-function isTheme(value: unknown): value is Theme {
-  return value === "light" || value === "dark";
+const DARK_QUERY = "(prefers-color-scheme: dark)";
+
+function isPreference(value: unknown): value is ThemePreference {
+  return value === "light" || value === "dark" || value === "system";
 }
 
 /** The stored choice, or the default when nothing valid is stored. */
-export function readStoredTheme(): Theme {
+export function readStoredPreference(): ThemePreference {
   try {
     const stored = localStorage.getItem(THEME_STORAGE_KEY);
-    return isTheme(stored) ? stored : DEFAULT_THEME;
+    return isPreference(stored) ? stored : DEFAULT_PREFERENCE;
   } catch {
     // localStorage can throw (private mode, disabled storage); fall back quietly.
-    return DEFAULT_THEME;
+    return DEFAULT_PREFERENCE;
   }
+}
+
+/** Whether the device currently prefers dark, guarding a missing matchMedia. */
+function deviceSaysDark(): boolean {
+  try {
+    return typeof window.matchMedia === "function" && window.matchMedia(DARK_QUERY).matches;
+  } catch {
+    return false;
+  }
+}
+
+/** Fold a preference to the concrete mode to render: "system" asks the device. */
+export function resolvePreference(preference: ThemePreference): ResolvedTheme {
+  if (preference === "system") {
+    return deviceSaysDark() ? "dark" : "light";
+  }
+  return preference;
 }
 
 /** Write the attribute that the CSS token blocks key off. */
-export function applyTheme(theme: Theme): void {
-  document.documentElement.setAttribute("data-theme", theme);
+export function applyTheme(resolved: ResolvedTheme): void {
+  document.documentElement.setAttribute("data-theme", resolved);
 }
 
-/** Persist the choice and apply it. Kept pure of React so it is easy to test. */
-export function setStoredTheme(theme: Theme): void {
+/** Persist the preference and apply its resolved mode. Kept pure of React. */
+export function setStoredPreference(preference: ThemePreference): void {
   try {
-    localStorage.setItem(THEME_STORAGE_KEY, theme);
+    localStorage.setItem(THEME_STORAGE_KEY, preference);
   } catch {
     // Persisting is best-effort; still apply so the current session reflects it.
   }
-  applyTheme(theme);
+  applyTheme(resolvePreference(preference));
 }
 
 export interface UseTheme {
-  theme: Theme;
-  setTheme: (theme: Theme) => void;
-  toggleTheme: () => void;
+  /** The stored choice: light, dark or system. */
+  preference: ThemePreference;
+  /** The concrete mode currently shown — "system" already folded to a side. */
+  resolved: ResolvedTheme;
+  setPreference: (preference: ThemePreference) => void;
 }
 
 /**
- * Holds the current theme, keeps `<html data-theme>` and storage in step, and
- * offers a toggle. Initialises from storage so a reload restores the choice.
+ * Holds the current preference, keeps `<html data-theme>` and storage in step,
+ * and — while the preference is "system" — follows the device changing its
+ * light/dark setting while the app is open. Initialises from storage so a
+ * reload restores the choice.
  */
 export function useTheme(): UseTheme {
-  const [theme, setThemeState] = useState<Theme>(readStoredTheme);
+  const [preference, setPreferenceState] = useState<ThemePreference>(readStoredPreference);
+  const [resolved, setResolved] = useState<ResolvedTheme>(() => resolvePreference(preference));
 
-  // Apply on mount and whenever the value changes, so the attribute follows state.
+  // Apply on mount and whenever the resolved mode changes, so the attribute
+  // follows state.
   useEffect(() => {
-    applyTheme(theme);
-  }, [theme]);
+    applyTheme(resolved);
+  }, [resolved]);
 
-  const setTheme = useCallback((next: Theme) => {
-    setStoredTheme(next);
-    setThemeState(next);
+  // Keep the resolved mode in step with the preference. When the preference is
+  // "system", also react to the device's setting changing while we are open.
+  useEffect(() => {
+    setResolved(resolvePreference(preference));
+    if (preference !== "system" || typeof window.matchMedia !== "function") {
+      return;
+    }
+    const media = window.matchMedia(DARK_QUERY);
+    const onChange = () => setResolved(media.matches ? "dark" : "light");
+    media.addEventListener("change", onChange);
+    return () => media.removeEventListener("change", onChange);
+  }, [preference]);
+
+  const setPreference = useCallback((next: ThemePreference) => {
+    setStoredPreference(next);
+    setPreferenceState(next);
   }, []);
 
-  const toggleTheme = useCallback(() => {
-    setThemeState((current) => {
-      const next: Theme = current === "dark" ? "light" : "dark";
-      setStoredTheme(next);
-      return next;
-    });
-  }, []);
-
-  return { theme, setTheme, toggleTheme };
+  return { preference, resolved, setPreference };
 }

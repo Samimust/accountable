@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, signIn, type Page } from "../support/auth";
 
 // Collect console errors across a test; assert none at the end (criterion 8).
 function trackConsoleErrors(page: Page): string[] {
@@ -34,9 +34,12 @@ async function dragCardTo(page: Page, cardTestId: string, targetTestId: string) 
 }
 
 test.describe("Accountable walkthrough", () => {
-  // Reseed before each test so tests are independent of one another.
-  test.beforeEach(async ({ request }) => {
+  // Reseed before each test so tests are independent of one another, then sign
+  // in through the (stubbed) sign-in screen so the app is reachable. Sign-in
+  // is offline — no real Supabase, no real password (see support/auth.ts).
+  test.beforeEach(async ({ page, request }) => {
     await request.post("http://localhost:8000/api/test/reset");
+    await signIn(page);
   });
 
   test("start → dashboard shows sample data on every screen", async ({ page }) => {

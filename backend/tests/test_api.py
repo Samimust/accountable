@@ -7,9 +7,20 @@ import pytest
 from fastapi.testclient import TestClient
 
 from backend import db, domain, main
+from backend.auth import User, require_user
 from backend.seed import reset
 
 from .conftest import FROZEN_TODAY
+
+# These API tests exercise the routes' behaviour, not the token check (that has
+# its own tests in test_auth.py). Every route now requires a verified user, so
+# the fixtures override the auth dependency with a fixed fake user — no token
+# header, no network to Supabase.
+TEST_USER = User(id="test-user", email="tester@example.com")
+
+
+def _fake_require_user() -> User:
+    return TEST_USER
 
 
 @pytest.fixture
@@ -18,12 +29,14 @@ def client():
     engine = db.make_engine(":memory:")
     db.create_all(engine)
     main.set_engine(engine)
+    main.app.dependency_overrides[require_user] = _fake_require_user
     domain.set_today(FROZEN_TODAY)
     try:
         with TestClient(main.app) as c:
             yield c
     finally:
         domain.set_today(None)
+        main.app.dependency_overrides.pop(require_user, None)
         main._engine = None
 
 
@@ -33,11 +46,13 @@ def seeded_client():
     domain.set_today(FROZEN_TODAY)
     reset(engine)
     main.set_engine(engine)
+    main.app.dependency_overrides[require_user] = _fake_require_user
     try:
         with TestClient(main.app) as c:
             yield c
     finally:
         domain.set_today(None)
+        main.app.dependency_overrides.pop(require_user, None)
         main._engine = None
 
 

@@ -4,17 +4,21 @@ stage_change activities, delete-blocking, the dashboard aggregate and meta."""
 from __future__ import annotations
 
 import os
-from collections.abc import Iterator
+from collections.abc import AsyncGenerator, Iterator
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 
 from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import delete, insert, select, update
 from sqlalchemy.engine import Connection, Engine
 
 from backend import db, repo, schemas
+from backend.auth import User, require_user
 from backend.dashboard import build_dashboard
 from backend.domain import (
     OPEN_STAGES,
@@ -23,7 +27,21 @@ from backend.domain import (
 )
 from backend.seed import seed_if_empty
 
-app = FastAPI(title="Accountable API")
+
+@asynccontextmanager
+async def _lifespan(_app: FastAPI) -> AsyncGenerator[None]:
+    """Create the tables and seed the sample data when empty, at boot.
+
+    In deployment this prepares a fresh Supabase Postgres before the first
+    request (docs/specs/accounts.md); `seed_if_empty` only seeds an empty
+    database, so it is safe on every restart. When a test has already injected
+    an engine via `set_engine`, `get_engine` returns it untouched and does not
+    seed, so this is a no-op there."""
+    get_engine()
+    yield
+
+
+app = FastAPI(title="Accountable API", lifespan=_lifespan)
 
 # Local single-user app: only the dev frontend needs cross-origin access.
 # Overridable with ACCOUNTABLE_CORS_ORIGINS (comma-separated) if the dev server
@@ -79,13 +97,21 @@ def _require(obj: dict[str, Any] | None, name: str) -> dict[str, Any]:
     return obj
 
 
-def _stamps_create() -> dict[str, Any]:
+def _stamps_create(user: User) -> dict[str, Any]:
+    """Timestamps plus who-added/who-last-changed, both set to the verified user
+    on create. The user id comes from the token, never the request body."""
     now = datetime.now(timezone.utc)
-    return {"created_at": now, "updated_at": now}
+    return {
+        "created_at": now,
+        "updated_at": now,
+        "created_by": user.id,
+        "updated_by": user.id,
+    }
 
 
-def _stamp_update() -> dict[str, Any]:
-    return {"updated_at": datetime.now(timezone.utc)}
+def _stamp_update(user: User) -> dict[str, Any]:
+    """Updated timestamp plus who-last-changed, set to the verified user."""
+    return {"updated_at": datetime.now(timezone.utc), "updated_by": user.id}
 
 
 # ===========================================================================
@@ -94,7 +120,7 @@ def _stamp_update() -> dict[str, Any]:
 
 
 @app.get("/api/meta/stages")
-def meta_stages() -> list[dict[str, Any]]:
+def meta_stages(_user: User = Depends(require_user)) -> list[dict[str, Any]]:
     return [
         {
             "stage": s,
@@ -103,6 +129,17 @@ def meta_stages() -> list[dict[str, Any]]:
         }
         for s in STAGES
     ]
+
+
+@app.get("/api/search", response_model=schemas.SearchResults)
+def search(
+    q: str = Query(default=""),
+    conn: Connection = Depends(conn_dep),
+    _user: User = Depends(require_user),
+):
+    """Top-bar search: organizations, contacts and deals whose name contains
+    ``q``, case-insensitively, grouped by kind (accounts.md)."""
+    return repo.search(conn, q)
 
 
 @app.get("/api/health")
@@ -129,7 +166,9 @@ def test_reset() -> dict[str, str]:
 
 @app.get("/api/organizations", response_model=list[schemas.Organization])
 def list_organizations(
-    search: str | None = Query(default=None), conn: Connection = Depends(conn_dep)
+    search: str | None = Query(default=None),
+    conn: Connection = Depends(conn_dep),
+    _user: User = Depends(require_user),
 ):
     rows = repo.list_all(conn, db.organizations)
     if search:
@@ -145,7 +184,11 @@ def list_organizations(
 
 
 @app.get("/api/organizations/{org_id}")
-def get_organization(org_id: int, conn: Connection = Depends(conn_dep)):
+def get_organization(
+    org_id: int,
+    conn: Connection = Depends(conn_dep),
+    _user: User = Depends(require_user),
+):
     org = _require(repo.get_one(conn, db.organizations, org_id), "Organization")
     contacts = conn.execute(
         select(db.contacts).where(db.contacts.c.organization_id == org_id)
@@ -162,9 +205,11 @@ def get_organization(org_id: int, conn: Connection = Depends(conn_dep)):
 
 @app.post("/api/organizations", response_model=schemas.Organization, status_code=201)
 def create_organization(
-    payload: schemas.OrganizationCreate, conn: Connection = Depends(conn_dep)
+    payload: schemas.OrganizationCreate,
+    conn: Connection = Depends(conn_dep),
+    user: User = Depends(require_user),
 ):
-    values = {**payload.model_dump(), **_stamps_create()}
+    values = {**payload.model_dump(), **_stamps_create(user)}
     res = conn.execute(insert(db.organizations).values(**values))
     return _require(
         repo.get_one(conn, db.organizations, repo.new_id(res)), "Organization"
@@ -176,9 +221,10 @@ def update_organization(
     org_id: int,
     payload: schemas.OrganizationUpdate,
     conn: Connection = Depends(conn_dep),
+    user: User = Depends(require_user),
 ):
     _require(repo.get_one(conn, db.organizations, org_id), "Organization")
-    values = {**payload.model_dump(exclude_unset=True), **_stamp_update()}
+    values = {**payload.model_dump(exclude_unset=True), **_stamp_update(user)}
     conn.execute(
         update(db.organizations).where(db.organizations.c.id == org_id).values(**values)
     )
@@ -186,7 +232,11 @@ def update_organization(
 
 
 @app.delete("/api/organizations/{org_id}", status_code=204)
-def delete_organization(org_id: int, conn: Connection = Depends(conn_dep)):
+def delete_organization(
+    org_id: int,
+    conn: Connection = Depends(conn_dep),
+    _user: User = Depends(require_user),
+):
     _require(repo.get_one(conn, db.organizations, org_id), "Organization")
     blockers = repo.organization_blockers(conn, org_id)
     if blockers:
@@ -208,6 +258,7 @@ def list_contacts(
     search: str | None = Query(default=None),
     status: str | None = Query(default=None),
     conn: Connection = Depends(conn_dep),
+    _user: User = Depends(require_user),
 ):
     rows = repo.list_all(conn, db.contacts)
     if status:
@@ -225,7 +276,11 @@ def list_contacts(
 
 
 @app.get("/api/contacts/{contact_id}")
-def get_contact(contact_id: int, conn: Connection = Depends(conn_dep)):
+def get_contact(
+    contact_id: int,
+    conn: Connection = Depends(conn_dep),
+    _user: User = Depends(require_user),
+):
     contact = _require(repo.get_one(conn, db.contacts, contact_id), "Contact")
     org = repo.get_one(conn, db.organizations, contact["organization_id"])
     deals = conn.execute(
@@ -246,9 +301,11 @@ def get_contact(contact_id: int, conn: Connection = Depends(conn_dep)):
 
 @app.post("/api/contacts", response_model=schemas.Contact, status_code=201)
 def create_contact(
-    payload: schemas.ContactCreate, conn: Connection = Depends(conn_dep)
+    payload: schemas.ContactCreate,
+    conn: Connection = Depends(conn_dep),
+    user: User = Depends(require_user),
 ):
-    values = {**payload.model_dump(), **_stamps_create()}
+    values = {**payload.model_dump(), **_stamps_create(user)}
     res = conn.execute(insert(db.contacts).values(**values))
     return _require(repo.get_one(conn, db.contacts, repo.new_id(res)), "Contact")
 
@@ -258,9 +315,10 @@ def update_contact(
     contact_id: int,
     payload: schemas.ContactUpdate,
     conn: Connection = Depends(conn_dep),
+    user: User = Depends(require_user),
 ):
     _require(repo.get_one(conn, db.contacts, contact_id), "Contact")
-    values = {**payload.model_dump(exclude_unset=True), **_stamp_update()}
+    values = {**payload.model_dump(exclude_unset=True), **_stamp_update(user)}
     conn.execute(
         update(db.contacts).where(db.contacts.c.id == contact_id).values(**values)
     )
@@ -268,7 +326,11 @@ def update_contact(
 
 
 @app.delete("/api/contacts/{contact_id}", status_code=204)
-def delete_contact(contact_id: int, conn: Connection = Depends(conn_dep)):
+def delete_contact(
+    contact_id: int,
+    conn: Connection = Depends(conn_dep),
+    _user: User = Depends(require_user),
+):
     _require(repo.get_one(conn, db.contacts, contact_id), "Contact")
     blockers = repo.contact_blockers(conn, contact_id)
     if blockers:
@@ -290,6 +352,7 @@ def list_deals(
     search: str | None = Query(default=None),
     stage: str | None = Query(default=None),
     conn: Connection = Depends(conn_dep),
+    _user: User = Depends(require_user),
 ):
     rows = repo.list_all(conn, db.deals)
     if stage:
@@ -301,7 +364,11 @@ def list_deals(
 
 
 @app.get("/api/deals/{deal_id}")
-def get_deal(deal_id: int, conn: Connection = Depends(conn_dep)):
+def get_deal(
+    deal_id: int,
+    conn: Connection = Depends(conn_dep),
+    _user: User = Depends(require_user),
+):
     deal = _require(repo.get_one(conn, db.deals, deal_id), "Deal")
     org = repo.get_one(conn, db.organizations, deal["organization_id"])
     contact = repo.get_one(conn, db.contacts, deal["primary_contact_id"])
@@ -319,7 +386,11 @@ def get_deal(deal_id: int, conn: Connection = Depends(conn_dep)):
 
 
 @app.post("/api/deals", status_code=201)
-def create_deal(payload: schemas.DealCreate, conn: Connection = Depends(conn_dep)):
+def create_deal(
+    payload: schemas.DealCreate,
+    conn: Connection = Depends(conn_dep),
+    user: User = Depends(require_user),
+):
     data = payload.model_dump()
     # The primary contact must belong to the deal's organization (§2.3).
     if not repo.contact_in_org(
@@ -347,7 +418,7 @@ def create_deal(payload: schemas.DealCreate, conn: Connection = Depends(conn_dep
     ).all()
     data["board_position"] = max(([p[0] for p in max_pos] or [0.0])) + 1000.0
 
-    values = {**data, **_stamps_create()}
+    values = {**data, **_stamps_create(user)}
     res = conn.execute(insert(db.deals).values(**values))
     deal = _require(repo.get_one(conn, db.deals, repo.new_id(res)), "Deal")
     return repo.deal_out(deal)
@@ -355,7 +426,10 @@ def create_deal(payload: schemas.DealCreate, conn: Connection = Depends(conn_dep
 
 @app.patch("/api/deals/{deal_id}")
 def update_deal(
-    deal_id: int, payload: schemas.DealUpdate, conn: Connection = Depends(conn_dep)
+    deal_id: int,
+    payload: schemas.DealUpdate,
+    conn: Connection = Depends(conn_dep),
+    user: User = Depends(require_user),
 ):
     current = _require(repo.get_one(conn, db.deals, deal_id), "Deal")
     patch = payload.model_dump(exclude_unset=True)
@@ -383,15 +457,19 @@ def update_deal(
         patch["probability_is_manual"] = is_manual
 
     if stage_changed:
-        repo.apply_stage_change(conn, current, new_stage)
+        repo.apply_stage_change(conn, current, new_stage, user.id)
 
-    values = {**patch, **_stamp_update()}
+    values = {**patch, **_stamp_update(user)}
     conn.execute(update(db.deals).where(db.deals.c.id == deal_id).values(**values))
     return repo.deal_out(_require(repo.get_one(conn, db.deals, deal_id), "Deal"))
 
 
 @app.delete("/api/deals/{deal_id}", status_code=204)
-def delete_deal(deal_id: int, conn: Connection = Depends(conn_dep)):
+def delete_deal(
+    deal_id: int,
+    conn: Connection = Depends(conn_dep),
+    _user: User = Depends(require_user),
+):
     _require(repo.get_one(conn, db.deals, deal_id), "Deal")
     # A deal with activities CAN be deleted; its activities go with it (§1.5).
     conn.execute(delete(db.activities).where(db.activities.c.deal_id == deal_id))
@@ -405,7 +483,10 @@ def delete_deal(deal_id: int, conn: Connection = Depends(conn_dep)):
 
 
 @app.get("/api/activities", response_model=list[schemas.Activity])
-def list_activities(conn: Connection = Depends(conn_dep)):
+def list_activities(
+    conn: Connection = Depends(conn_dep),
+    _user: User = Depends(require_user),
+):
     rows = conn.execute(
         select(db.activities).order_by(
             db.activities.c.happened_at.desc(), db.activities.c.created_at.desc()
@@ -416,7 +497,9 @@ def list_activities(conn: Connection = Depends(conn_dep)):
 
 @app.post("/api/activities", response_model=schemas.Activity, status_code=201)
 def create_activity(
-    payload: schemas.ActivityCreate, conn: Connection = Depends(conn_dep)
+    payload: schemas.ActivityCreate,
+    conn: Connection = Depends(conn_dep),
+    user: User = Depends(require_user),
 ):
     data = payload.model_dump()
     if (data.get("contact_id") is None) == (data.get("deal_id") is None):
@@ -426,7 +509,7 @@ def create_activity(
         )
     if data.get("happened_at") is None:
         data["happened_at"] = datetime.now(timezone.utc)
-    values = {**data, **_stamps_create()}
+    values = {**data, **_stamps_create(user)}
     res = conn.execute(insert(db.activities).values(**values))
     return _require(repo.get_one(conn, db.activities, repo.new_id(res)), "Activity")
 
@@ -436,13 +519,14 @@ def update_activity(
     activity_id: int,
     payload: schemas.ActivityUpdate,
     conn: Connection = Depends(conn_dep),
+    user: User = Depends(require_user),
 ):
     current = _require(repo.get_one(conn, db.activities, activity_id), "Activity")
     if current["type"] == "stage_change":
         raise HTTPException(
             status_code=422, detail="stage_change activities are not editable."
         )
-    values = {**payload.model_dump(exclude_unset=True), **_stamp_update()}
+    values = {**payload.model_dump(exclude_unset=True), **_stamp_update(user)}
     conn.execute(
         update(db.activities).where(db.activities.c.id == activity_id).values(**values)
     )
@@ -450,7 +534,11 @@ def update_activity(
 
 
 @app.delete("/api/activities/{activity_id}", status_code=204)
-def delete_activity(activity_id: int, conn: Connection = Depends(conn_dep)):
+def delete_activity(
+    activity_id: int,
+    conn: Connection = Depends(conn_dep),
+    _user: User = Depends(require_user),
+):
     current = _require(repo.get_one(conn, db.activities, activity_id), "Activity")
     if current["type"] == "stage_change":
         raise HTTPException(
@@ -466,5 +554,47 @@ def delete_activity(activity_id: int, conn: Connection = Depends(conn_dep)):
 
 
 @app.get("/api/dashboard")
-def dashboard(conn: Connection = Depends(conn_dep)):
+def dashboard(
+    conn: Connection = Depends(conn_dep),
+    _user: User = Depends(require_user),
+):
     return build_dashboard(conn)
+
+
+# ===========================================================================
+# Static frontend (deployment)
+# ===========================================================================
+#
+# In deployment this one service serves the built Vite app alongside the JSON
+# API (docs/specs/accounts.md). The build lands in `frontend/dist`; when it is
+# present we serve its hashed assets and fall back to `index.html` for any
+# non-/api path so client-side routing works on a hard refresh. When it is
+# absent — local dev (Vite serves the UI) and the tests — nothing is mounted,
+# so the API behaves exactly as before.
+
+_FRONTEND_DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+
+
+def _mount_frontend(application: FastAPI, dist: Path) -> None:
+    index_file = dist / "index.html"
+    assets_dir = dist / "assets"
+    if assets_dir.is_dir():
+        application.mount("/assets", StaticFiles(directory=assets_dir), name="assets")
+
+    @application.get("/{full_path:path}", include_in_schema=False)
+    def spa_fallback(full_path: str) -> Response:
+        # The API owns /api/*; never let the SPA fallback shadow it. Routes
+        # declared above already match real API paths, so this only fires for
+        # an unknown /api path, which should 404 as JSON, not serve the app.
+        if full_path == "api" or full_path.startswith("api/"):
+            raise HTTPException(status_code=404, detail="Not found")
+        # Serve a real build file when the path points at one (e.g. favicon),
+        # otherwise hand back index.html for client-side routing.
+        candidate = (dist / full_path).resolve()
+        if full_path and candidate.is_file() and dist in candidate.parents:
+            return FileResponse(candidate)
+        return FileResponse(index_file)
+
+
+if (_FRONTEND_DIST / "index.html").is_file():
+    _mount_frontend(app, _FRONTEND_DIST)

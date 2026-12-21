@@ -48,6 +48,55 @@ is implemented and the full test suite is green.
   follow the mode; dark text clears the same WCAG bar as light. Screenshots of
   the dashboard and pipeline in both modes are in `docs/changes/dark-mode/`.
 
+## Multi-user (branch `multi-user`) — in progress
+
+- **Part 1A — backend auth & stamps (done):**
+  - `backend/auth.py` (new) verifies the bearer access token against Supabase
+    `/auth/v1/user` behind a module-level seam (`fetch_supabase_user`) that tests
+    fake with no network; missing/rejected token ⇒ 401. `backend/config.py` (new)
+    reads `SUPABASE_URL` / `DATABASE_URL` from the environment.
+  - Every `/api` route requires the verified user (`require_user` dependency),
+    except the open `/api/health` and the gated `/api/test/reset`.
+  - All four tables carry `created_by` / `updated_by` (text, no FK); writes stamp
+    them from the verified token (`created_by`+`updated_by` on create,
+    `updated_by` on update), never from the body. Detail reads expose `created_by`.
+  - `backend/db.py` `make_engine` uses `DATABASE_URL` (Postgres) when set, else
+    SQLite as before. `seed.py` stamps sample rows with a fixed `seed-user` id.
+  - Tests: `backend/tests/test_auth.py` (token 401/resolve paths, stamp flow,
+    body-injection ignored, import-without-env) all green and sub-second.
+
+- **Part 4 — deployment & end-to-end (done):**
+  - `render.yaml` (new): one Render web service (free plan). Build installs the
+    backend with `uv` and the frontend with `npm`, then builds the Vite app,
+    mapping the project's `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY` onto the
+    `VITE_SUPABASE_*` names the browser reads. Start runs uvicorn serving both
+    the API and the built frontend. Supabase/DB values are entered in Render's
+    dashboard (`sync: false`), never committed — gitleaks stays clean.
+  - `backend/main.py`: FastAPI now serves the built frontend
+    (`frontend/dist`) alongside `/api` — hashed assets under `/assets` and an
+    `index.html` SPA fallback for any non-`/api` path, so client-side routes
+    survive a hard refresh. The fallback never shadows `/api` (unknown `/api`
+    paths still 404 as JSON). The mount is active only when a build is present,
+    so local dev and the tests are unchanged. A startup hook runs
+    `seed_if_empty` (create tables + seed only when empty) so a fresh Supabase
+    Postgres is ready at boot and restarts are idempotent.
+  - Offline auth for e2e / ui-check: `backend/auth.py` gained a gated test seam
+    (`ACCOUNTABLE_FAKE_AUTH`, off by default, same discipline as
+    `ACCOUNTABLE_ALLOW_RESET`) that accepts any non-empty token without reaching
+    Supabase. The e2e browser stubs the Supabase GoTrue auth calls
+    (`e2e/support/auth.ts`) and signs in with a fake password; the dev server
+    gets placeholder `VITE_SUPABASE_*` so the client builds. No test reaches
+    Supabase and `npm run check` passes with `.env` absent.
+  - e2e: `playwright.config.ts` passes the gates/placeholders; `walkthrough` and
+    `theme` specs now sign in through the gate. New coverage: the user-menu theme
+    (light/dark/System, System follows and reacts to the device, survives a
+    reload), sign out returns to the sign-in screen, and the top-bar search finds
+    an organization, a contact and a deal and opens one (case-insensitive
+    substring). All assert a clean console.
+  - New env vars: `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`
+    (→ `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY` at build time).
+    See `README.md` and `docs/specs/accounts.md`.
+
 ## Review findings (branch `mvp` vs `main`) — fixed
 
 A review against `docs/REVIEW.md` (Bugs / Security / Spec) found one Important

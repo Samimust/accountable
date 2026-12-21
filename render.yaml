@@ -1,0 +1,47 @@
+# Render Blueprint: Accountable as ONE web service that serves the built Vite
+# frontend and the FastAPI JSON API together (docs/specs/accounts.md).
+#
+# Secrets hygiene: this file carries NO Supabase values. SUPABASE_URL,
+# SUPABASE_PUBLISHABLE_KEY and DATABASE_URL are entered in Render's dashboard
+# (sync: false below means "ask me, don't store it here"), so nothing sensitive
+# is committed and gitleaks stays clean.
+#
+# Build maps the project's SUPABASE_* onto the VITE_-prefixed names Vite exposes
+# to the browser (the frontend reads import.meta.env.VITE_SUPABASE_*), builds
+# the frontend to frontend/dist, and installs the backend. On start, FastAPI
+# creates the tables and seeds the sample data when the database is empty
+# (seed_if_empty, run from the app's startup hook — idempotent on a fresh
+# Postgres and on every restart).
+
+services:
+  - type: web
+    name: accountable
+    runtime: python
+    plan: free
+    # uv manages the Python deps; Node builds the frontend. The VITE_ vars are
+    # set only for the build step, from the project's SUPABASE_* (mapped here).
+    buildCommand: |
+      pip install uv
+      uv sync --frozen
+      npm ci
+      VITE_SUPABASE_URL="$SUPABASE_URL" \
+      VITE_SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY" \
+      npm run build
+    startCommand: uv run uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      # Pin the toolchains Render provisions for the build.
+      - key: PYTHON_VERSION
+        value: "3.12"
+      - key: NODE_VERSION
+        value: "22"
+      # Supabase Postgres connection string; make_engine uses it when present.
+      - key: DATABASE_URL
+        sync: false
+      # Where the backend verifies tokens, and the browser's publishable key.
+      # Neither is a signing secret (docs/specs/accounts.md), but they are
+      # project-specific, so they are entered in the dashboard, not here.
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false

@@ -8,6 +8,7 @@ import type {
   DealDetail,
   Organization,
   OrganizationDetail,
+  SearchResults,
 } from "./types";
 
 export class ApiError extends Error {
@@ -20,11 +21,43 @@ export class ApiError extends Error {
   }
 }
 
+// The auth layer injects these: the current Supabase access token to send as a
+// bearer header, and what to do when the API rejects the token. Kept as a seam
+// (set from AuthProvider) so this module does not import React or Supabase, and
+// so tests can drive both without a real session.
+export interface AuthHandlers {
+  getAccessToken: () => string | null;
+  onUnauthorized: () => void;
+}
+
+let authHandlers: AuthHandlers = {
+  getAccessToken: () => null,
+  onUnauthorized: () => {},
+};
+
+export function setAuthHandlers(handlers: AuthHandlers): void {
+  authHandlers = handlers;
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...((init?.headers as Record<string, string>) ?? {}),
+  };
+  const token = authHandlers.getAccessToken();
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
   const res = await fetch(`/api${path}`, {
-    headers: { "Content-Type": "application/json" },
     ...init,
+    headers,
   });
+  // A 401 means the token is missing or no longer accepted: the user is signed
+  // out. Tell the auth layer so it returns to the sign-in screen.
+  if (res.status === 401) {
+    authHandlers.onUnauthorized();
+    throw new ApiError(401, "Signed out");
+  }
   if (res.status === 204) {
     return undefined as T;
   }
@@ -55,6 +88,7 @@ export const api = {
   stages: () =>
     request<{ stage: string; default_probability: number; is_open: boolean }[]>("/meta/stages"),
   dashboard: () => request<Dashboard>("/dashboard"),
+  search: (q: string) => request<SearchResults>(`/search${qs({ q })}`),
 
   // Organizations
   organizations: (search?: string) => request<Organization[]>(`/organizations${qs({ search })}`),

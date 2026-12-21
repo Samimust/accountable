@@ -40,6 +40,17 @@ def _timestamps() -> list[Column]:
     ]
 
 
+def _stamps() -> list[Column]:
+    """Who added / who last changed: the Supabase user id as plain text, no FK,
+    so the identical columns work on Postgres and SQLite (data-model.md).
+    Nullable because create_all is used on pre-existing rows; writes always set
+    them from the verified token."""
+    return [
+        Column("created_by", Text),
+        Column("updated_by", Text),
+    ]
+
+
 organizations = Table(
     "organizations",
     metadata,
@@ -49,6 +60,7 @@ organizations = Table(
     Column("industry", Text),
     Column("notes", Text),
     *_timestamps(),
+    *_stamps(),
 )
 
 contacts = Table(
@@ -62,6 +74,7 @@ contacts = Table(
     Column("organization_id", Integer, ForeignKey("organizations.id"), nullable=False),
     Column("status", Text, nullable=False),  # lead | qualified | customer
     *_timestamps(),
+    *_stamps(),
 )
 
 deals = Table(
@@ -80,6 +93,7 @@ deals = Table(
     Column("close_date", Date),  # nullable; null => never late
     Column("board_position", Float, nullable=False, default=0.0),
     *_timestamps(),
+    *_stamps(),
 )
 
 activities = Table(
@@ -94,6 +108,7 @@ activities = Table(
     Column("follow_up_date", Date),
     Column("follow_up_done", Boolean, nullable=False, default=False),
     *_timestamps(),
+    *_stamps(),
 )
 
 
@@ -106,8 +121,18 @@ def default_db_path() -> str:
 
 
 def make_engine(db_path: str | None = None) -> Engine:
-    """Create an engine for the given SQLite path (or an in-memory DB)."""
+    """Create the database engine.
+
+    When ``DATABASE_URL`` is set (Supabase Postgres in deployment) it wins and
+    `db_path` is ignored. Otherwise SQLite is used, at `db_path` (or the default
+    file, or an in-memory DB for tests) — exactly as the app ran before.
+    """
+    from backend import config
+
     if db_path is None:
+        database_url = config.database_url()
+        if database_url:
+            return create_engine(database_url, future=True)
         db_path = default_db_path()
     if db_path == ":memory:":
         # A shared in-memory DB: one connection, kept alive, so every caller

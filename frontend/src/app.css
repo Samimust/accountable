@@ -78,15 +78,14 @@
 .nav .sp {
   flex: 1;
 }
-.nav .who {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.05);
+
+/* User menu — the initials at the end of the sidebar open a popover with the
+   theme choice and sign out. It lives on the dark sidebar, so its surface and
+   text follow the sidebar's palette, not the page tokens. */
+.usermenu {
+  position: relative;
 }
-.nav .who .av {
+.usermenu .av {
   width: 30px;
   height: 30px;
   border-radius: 50%;
@@ -97,46 +96,99 @@
   justify-content: center;
   font-weight: 600;
   font-size: 12px;
+  flex: none;
 }
-.nav .who b {
-  color: var(--on-fill);
-  font-size: 13px;
-  font-weight: 600;
-  display: block;
-}
-.nav .who span {
-  font-size: 11.5px;
-  color: var(--sea-mist);
-  opacity: 0.75;
-}
-.theme-toggle {
+.usermenu-trigger {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 10px;
   width: 100%;
-  margin-bottom: 8px;
-  padding: 9px 11px;
+  padding: 10px;
   border: none;
   border-radius: 10px;
-  background: transparent;
-  color: var(--sea-mist);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--on-fill);
   font-family: inherit;
-  font-weight: 500;
-  font-size: 13.5px;
+  font-size: 13px;
+  font-weight: 600;
   text-align: left;
   cursor: pointer;
 }
-.theme-toggle .ic {
-  width: 17px;
-  height: 17px;
-  opacity: 0.85;
+.usermenu-trigger:hover {
+  background: rgba(255, 255, 255, 0.08);
 }
-.theme-toggle:hover {
-  background: rgba(255, 255, 255, 0.05);
+.usermenu-trigger:focus-visible {
+  outline: 2px solid var(--sea-green);
+  outline-offset: 1px;
 }
-.theme-toggle:focus-visible {
+.usermenu-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.usermenu-popover {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 8px);
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: var(--shadow-dialog);
+  z-index: 20;
+}
+.usermenu-section-label {
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+.usermenu-themes {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.usermenu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.usermenu-item:hover {
+  background: var(--row-hover);
+}
+.usermenu-item:focus-visible {
   outline: 2px solid var(--sea-green);
   outline-offset: -1px;
+}
+.usermenu-item .ic {
+  width: 16px;
+  height: 16px;
+  color: var(--green-ink);
+}
+.usermenu-item[aria-checked="true"] {
+  color: var(--green-ink);
+}
+.usermenu-sep {
+  height: 1px;
+  margin: 6px 0;
+  background: var(--hair);
+}
+.usermenu-signout {
+  color: var(--raspberry-ink);
 }
 
 /* Main */
@@ -303,6 +355,62 @@
   outline: 2px solid var(--sea-green);
   outline-offset: -1px;
 }
+/* Top-bar search */
+.topbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 18px;
+}
+.searchbox {
+  position: relative;
+  width: min(420px, 100%);
+}
+.searchbox .search {
+  width: 100%;
+}
+.searchbox-results {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 6px;
+  background: var(--panel);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-dialog);
+}
+.searchbox-note {
+  padding: 12px 14px;
+  font-size: 13px;
+  color: var(--ink-faint);
+}
+.searchbox-group + .searchbox-group {
+  margin-top: 4px;
+}
+.searchbox-group-label {
+  padding: 8px 12px 4px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-weight: 600;
+  color: var(--ink-faint);
+}
+.searchbox-result {
+  display: block;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.searchbox-result:hover,
+.searchbox-result:focus-visible {
+  background: var(--row-hover);
+  outline: none;
+}
+
 .filter-tabs {
   display: flex;
   gap: 6px;

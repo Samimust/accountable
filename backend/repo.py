@@ -45,6 +45,55 @@ def list_all(conn: Connection, table) -> list[dict[str, Any]]:
     return [_row_to_dict(r) for r in rows]
 
 
+# --- Top-bar search ---------------------------------------------------------
+
+# Kind label -> table, used to build one search query per record type. The
+# label is what the API returns so the frontend can link to the detail page.
+_SEARCH_TABLES: tuple[tuple[str, Any], ...] = (
+    ("organization", db.organizations),
+    ("contact", db.contacts),
+    ("deal", db.deals),
+)
+
+
+def _search_one(conn: Connection, table, needle: str) -> list[dict[str, Any]]:
+    """id/name of a table's rows whose name contains ``needle`` (already
+    lower-cased), ordered by name.
+
+    Case-folding is done with ``lower()`` on both sides inside the query — not a
+    database-specific collation — so SQLite and Postgres return the same rows
+    (overview.md Concern 14). The needle is bound as a parameter (no string
+    concatenation into SQL); only the LIKE wildcards are literal.
+    """
+    pattern = f"%{needle}%"
+    rows = conn.execute(
+        select(table.c.id, table.c.name)
+        .where(func.lower(table.c.name).like(pattern))
+        .order_by(table.c.name)
+    ).all()
+    return [{"id": r[0], "name": r[1]} for r in rows]
+
+
+def search(conn: Connection, query: str) -> dict[str, list[dict[str, Any]]]:
+    """Find organizations, contacts and deals by a case-insensitive substring of
+    their name, grouped by kind (accounts.md). Each result carries id/kind/name.
+
+    An empty or whitespace-only query matches nothing.
+    """
+    needle = query.strip().lower()
+    grouped: dict[str, list[dict[str, Any]]] = {
+        "organizations": [],
+        "contacts": [],
+        "deals": [],
+    }
+    if not needle:
+        return grouped
+    for kind, table in _SEARCH_TABLES:
+        hits = [{**row, "kind": kind} for row in _search_one(conn, table, needle)]
+        grouped[f"{kind}s"] = hits
+    return grouped
+
+
 # --- Deals: validation + derived + stage rule ------------------------------
 
 
@@ -66,8 +115,14 @@ def deal_out(deal: dict[str, Any]) -> dict[str, Any]:
     return d
 
 
-def apply_stage_change(conn: Connection, deal: dict[str, Any], new_stage: str) -> None:
-    """Write a stage_change activity for a deal that moved stages."""
+def apply_stage_change(
+    conn: Connection, deal: dict[str, Any], new_stage: str, user_id: str
+) -> None:
+    """Write a stage_change activity for a deal that moved stages.
+
+    The activity is stamped with the user who made the change (the verified
+    token's user id), like any other write.
+    """
     conn.execute(
         insert(db.activities).values(
             type="stage_change",
@@ -75,6 +130,8 @@ def apply_stage_change(conn: Connection, deal: dict[str, Any], new_stage: str) -
             description=f"Moved from {deal['stage']} to {new_stage}",
             happened_at=datetime.now(timezone.utc),
             follow_up_done=False,
+            created_by=user_id,
+            updated_by=user_id,
         )
     )
 

@@ -24,8 +24,10 @@ export default defineConfig({
   ],
   webServer: [
     {
-      // Reseed the test DB, then start the backend against it.
-      command: `sh -c 'rm -f "${TEST_DB}" && ACCOUNTABLE_DB="${TEST_DB}" uv run python -m backend.seed && ACCOUNTABLE_DB="${TEST_DB}" ACCOUNTABLE_ALLOW_RESET=1 uv run uvicorn backend.main:app --port 8000'`,
+      // Reseed the test DB, then start the backend against it. ACCOUNTABLE_FAKE_AUTH
+      // makes the token check accept the e2e's stubbed token without reaching
+      // Supabase (see support/auth.ts); it is gated off by default in production.
+      command: `sh -c 'rm -f "${TEST_DB}" && ACCOUNTABLE_DB="${TEST_DB}" uv run python -m backend.seed && ACCOUNTABLE_DB="${TEST_DB}" ACCOUNTABLE_ALLOW_RESET=1 ACCOUNTABLE_FAKE_AUTH=1 uv run uvicorn backend.main:app --port 8000'`,
       cwd: ROOT,
       url: "http://localhost:8000/api/health",
       reuseExistingServer: false,
@@ -34,8 +36,17 @@ export default defineConfig({
       timeout: 60_000,
     },
     {
+      // Placeholder Supabase config so the Supabase client builds. Sign-in is
+      // stubbed in the browser (support/auth.ts); nothing real is reached, and
+      // these values are not secrets.
       command: "npm --workspace frontend run dev",
       cwd: ROOT,
+      env: {
+        VITE_SUPABASE_URL: "https://stub.supabase.test",
+        // A placeholder, never a real key: the Supabase client only has to
+        // build; sign-in is stubbed in the browser (support/auth.ts).
+        VITE_SUPABASE_PUBLISHABLE_KEY: "stub-key",
+      },
       url: "http://localhost:5173",
       reuseExistingServer: false,
       timeout: 60_000,

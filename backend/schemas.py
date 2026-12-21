@@ -16,6 +16,15 @@ class ORMModel(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class Stamped(ORMModel):
+    """Response mixin exposing the who-added / who-last-changed stamps. These are
+    output-only: they are set server-side from the verified token and are never
+    accepted as request fields (see docs/specs/accounts.md)."""
+
+    created_by: Optional[str] = None
+    updated_by: Optional[str] = None
+
+
 # --- Organizations ----------------------------------------------------------
 
 
@@ -33,7 +42,7 @@ class OrganizationUpdate(BaseModel):
     notes: Optional[str] = None
 
 
-class Organization(ORMModel):
+class Organization(Stamped):
     id: int
     name: str
     website: Optional[str] = None
@@ -64,7 +73,7 @@ class ContactUpdate(BaseModel):
     status: Optional[ContactStatus] = None
 
 
-class Contact(ORMModel):
+class Contact(Stamped):
     id: int
     name: str
     email: Optional[str] = None
@@ -102,7 +111,7 @@ class DealUpdate(BaseModel):
     board_position: Optional[float] = None
 
 
-class Deal(ORMModel):
+class Deal(Stamped):
     id: int
     name: str
     organization_id: int
@@ -140,7 +149,7 @@ class ActivityUpdate(BaseModel):
     follow_up_done: Optional[bool] = None
 
 
-class Activity(ORMModel):
+class Activity(Stamped):
     id: int
     type: str  # includes "stage_change" for automatic entries
     contact_id: Optional[int] = None
@@ -151,3 +160,25 @@ class Activity(ORMModel):
     follow_up_done: bool
     created_at: datetime
     updated_at: datetime
+
+
+# --- Search -----------------------------------------------------------------
+
+SearchKind = Literal["organization", "contact", "deal"]
+
+
+class SearchResult(BaseModel):
+    """One hit from the top-bar search, carrying just enough to link to the
+    record's detail page (accounts.md)."""
+
+    id: int
+    kind: SearchKind
+    name: str
+
+
+class SearchResults(BaseModel):
+    """Top-bar search results, grouped by kind."""
+
+    organizations: list[SearchResult] = Field(default_factory=list)
+    contacts: list[SearchResult] = Field(default_factory=list)
+    deals: list[SearchResult] = Field(default_factory=list)

@@ -19,6 +19,7 @@
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
     "@hookform/resolvers": "^3.9.1",
+    "@supabase/supabase-js": "^2.120.1",
     "@tanstack/react-query": "^5.62.0",
     "@tanstack/react-table": "^8.20.6",
     "react": "^19.0.0",

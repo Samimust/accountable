@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../lib/api";
+import { useAuth } from "../lib/auth";
 import { StageBadge, LateTag } from "../components/Badge";
 import { Timeline } from "../components/Timeline";
 import { Modal } from "../components/Modal";
@@ -15,6 +16,7 @@ import { useInvalidateAll } from "../lib/hooks";
 
 export default function DealDetail() {
   const { id } = useParams();
+  const { labelForUser } = useAuth();
   const invalidate = useInvalidateAll();
   const dealId = Number(id);
   const [logging, setLogging] = useState(false);
@@ -92,6 +94,8 @@ export default function DealDetail() {
                 "—"
               )}
             </dd>
+            <dt>Added by</dt>
+            <dd data-testid="added-by">{labelForUser(data.created_by)}</dd>
           </dl>
 
           <h2 className="section-title" style={{ marginTop: 18 }}>

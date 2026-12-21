@@ -14,6 +14,12 @@ from backend.domain import stage_default_probability, today
 from backend.repo import new_id
 
 
+# A fixed, synthetic user id for the who-added/who-last-changed stamps on seeded
+# rows. It is not a real Supabase user; it just gives the sample data a stable,
+# non-null author so detail pages have something to show on first run.
+SEED_USER_ID = "seed-user"
+
+
 def _dt(d: date, hour: int = 9, minute: int = 0) -> datetime:
     return datetime.combine(d, time(hour, minute), tzinfo=timezone.utc)
 
@@ -22,6 +28,7 @@ def reset(engine: Engine) -> None:
     """Drop all rows and insert a fresh sample dataset."""
     db.create_all(engine)
     ref = today()
+    _stamp = {"created_by": SEED_USER_ID, "updated_by": SEED_USER_ID}
 
     with engine.begin() as conn:
         # Clear in FK-safe order.
@@ -82,7 +89,8 @@ def reset(engine: Engine) -> None:
             },
         ]
         org_ids = [
-            new_id(conn.execute(insert(db.organizations).values(**o))) for o in orgs
+            new_id(conn.execute(insert(db.organizations).values(**o, **_stamp)))
+            for o in orgs
         ]
         org = {o["name"]: oid for o, oid in zip(orgs, org_ids)}
 
@@ -180,6 +188,7 @@ def reset(engine: Engine) -> None:
                         job_title=c["job_title"],
                         organization_id=org[c["org"]],
                         status=c["status"],
+                        **_stamp,
                     )
                 )
             )
@@ -420,6 +429,7 @@ def reset(engine: Engine) -> None:
                         probability_is_manual=is_manual,
                         close_date=cd,
                         board_position=pos,
+                        **_stamp,
                     )
                 )
             )
@@ -512,6 +522,7 @@ def reset(engine: Engine) -> None:
                     happened_at=_dt(cast(date, a["happened"]), 9, 30),
                     follow_up_date=a["follow_up"],
                     follow_up_done=a["done"],
+                    **_stamp,
                 )
             )
 
@@ -522,6 +533,7 @@ def reset(engine: Engine) -> None:
                 deal_id=deal_ids["Platform migration"],
                 description="Moved from Qualified to Proposal",
                 happened_at=_dt(D(-4), 10, 0),
+                **_stamp,
             )
         )
         conn.execute(
@@ -530,6 +542,7 @@ def reset(engine: Engine) -> None:
                 deal_id=deal_ids["Harbor platform phase 1"],
                 description="Moved from Negotiation to Won",
                 happened_at=_dt(D(-14), 11, 20),
+                **_stamp,
             )
         )
 

@@ -11,6 +11,8 @@ export interface Organization {
   notes: string | null;
   created_at: string;
   updated_at: string;
+  created_by?: string | null;
+  updated_by?: string | null;
 }
 
 export interface Contact {
@@ -23,6 +25,8 @@ export interface Contact {
   status: ContactStatus;
   created_at: string;
   updated_at: string;
+  created_by?: string | null;
+  updated_by?: string | null;
 }
 
 export interface Deal {
@@ -39,6 +43,8 @@ export interface Deal {
   is_late: boolean;
   created_at: string;
   updated_at: string;
+  created_by?: string | null;
+  updated_by?: string | null;
 }
 
 export interface Activity {
@@ -53,6 +59,8 @@ export interface Activity {
   related_name?: string | null;
   created_at: string;
   updated_at: string;
+  created_by?: string | null;
+  updated_by?: string | null;
 }
 
 export interface Blocker {
@@ -87,6 +95,20 @@ export interface Dashboard {
     overdue_count: number;
     upcoming_count: number;
   };
+}
+
+export type SearchResultKind = "organization" | "contact" | "deal";
+
+export interface SearchResult {
+  id: number;
+  kind: SearchResultKind;
+  name: string;
+}
+
+export interface SearchResults {
+  organizations: SearchResult[];
+  contacts: SearchResult[];
+  deals: SearchResult[];
 }
 
 export interface OrganizationDetail extends Organization {

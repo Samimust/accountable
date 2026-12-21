@@ -1,12 +1,14 @@
 import { useParams, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../lib/api";
+import { useAuth } from "../lib/auth";
 import { StageBadge, StatusBadge, LateTag } from "../components/Badge";
 import { formatUSDWhole } from "../lib/money";
 import { formatDate } from "../lib/format";
 
 export default function OrganizationDetail() {
   const { id } = useParams();
+  const { labelForUser } = useAuth();
   const orgId = Number(id);
 
   const { data, isLoading, isError } = useQuery({
@@ -39,6 +41,8 @@ export default function OrganizationDetail() {
             <dd>{data.industry || "—"}</dd>
             <dt>Notes</dt>
             <dd>{data.notes || "—"}</dd>
+            <dt>Added by</dt>
+            <dd data-testid="added-by">{labelForUser(data.created_by)}</dd>
           </dl>
         </div>
 

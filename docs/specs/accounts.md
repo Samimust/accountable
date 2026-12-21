@@ -97,7 +97,15 @@ person's name is hard-coded in the shell.
   migration tool.
 - A **`render.yaml`** at the repo root describes the service. The Supabase settings are
   entered in Render's own configuration, **not** written into `render.yaml` or committed to
-  the repo.
+  the repo. Its build installs the backend (`uv`) and the frontend (`npm`), then builds the
+  Vite app; its start command runs uvicorn (`backend.main:app`), which serves the built
+  frontend under the SPA fallback and the API under `/api`. Table creation and empty-database
+  seeding happen on the service's startup, so a fresh Supabase Postgres is ready before the
+  first request and restarts are idempotent.
+- The browser only ever sees `VITE_`-prefixed variables. The build therefore **maps** the
+  project's `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY` onto `VITE_SUPABASE_URL` /
+  `VITE_SUPABASE_PUBLISHABLE_KEY` at build time; the running backend keeps reading the
+  unprefixed `SUPABASE_URL` and `DATABASE_URL`.
 - Using Accountable now needs an internet connection, because the data and sign-in live on
   Supabase. The tests still run with no internet.
 

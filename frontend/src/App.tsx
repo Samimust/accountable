@@ -8,7 +8,8 @@ import Deals from "./pages/Deals";
 import DealDetailPage from "./pages/DealDetail";
 import Pipeline from "./pages/Pipeline";
 import { IconContacts, IconDashboard, IconDeals, IconOrgs, IconPipeline } from "./components/Icons";
-import { ThemeToggle } from "./components/ThemeToggle";
+import { UserMenu } from "./components/UserMenu";
+import { SearchBox } from "./components/SearchBox";
 
 function Sidebar() {
   return (
@@ -41,14 +42,7 @@ function Sidebar() {
         Pipeline
       </NavLink>
       <div className="sp" />
-      <ThemeToggle />
-      <div className="who">
-        <div className="av">SM</div>
-        <div>
-          <b>Sam Rivera</b>
-          <span>Sales</span>
-        </div>
-      </div>
+      <UserMenu />
     </aside>
   );
 }
@@ -58,6 +52,9 @@ export default function App() {
     <div className="app">
       <Sidebar />
       <main className="main">
+        <div className="topbar">
+          <SearchBox />
+        </div>
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/organizations" element={<Organizations />} />
