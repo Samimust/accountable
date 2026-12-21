@@ -168,3 +168,8 @@ needed to reset to the sample data.
 - `npm run seed` — reset the database to the sample data.
 
 Playwright uses the installed Google Chrome.
+
+**CI** (`.github/workflows/ci.yml`, on every push) runs `npm run check:quick`:
+format, lint, type-checks, the secret scan and the unit tests with coverage. It
+leaves out the Playwright end-to-end suite — run that locally with `npm run check`
+(or `npm test`) before finishing a change.

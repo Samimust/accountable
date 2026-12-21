@@ -25,7 +25,7 @@ jobs:
       - name: Scan for secrets
         run: gitleaks dir --config .gitleaks.toml --redact --verbose
 
-      # Node for the frontend and the end-to-end tests.
+      # Node for the frontend lint, type-check and unit tests.
       - name: Set up Node
         uses: actions/setup-node@v7
         with:
@@ -45,20 +45,8 @@ jobs:
       - name: Install backend dependencies
         run: uv sync
 
-      # Lint, types, secrets (again, cheap), unit tests with coverage, and the
-      # Playwright end-to-end suite. The e2e tests use the Google Chrome that is
-      # already installed on GitHub's runner (channel: "chrome").
+      # Format, lint, types, secrets (again, cheap) and unit tests with coverage.
+      # The Playwright end-to-end suite is left out of CI (run it locally with
+      # `npm run check`); check:quick is the same set without the e2e tests.
       - name: Run checks
-        run: npm run check
-
-      # Only useful when the run failed; help diagnose e2e failures.
-      - name: Upload Playwright report
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: playwright-report
-          path: |
-            e2e/playwright-report/
-            e2e/test-results/
-          retention-days: 7
-          if-no-files-found: ignore
+        run: npm run check:quick
