@@ -37,12 +37,27 @@ self-service account management inside Accountable.
   `/auth/v1/user` with it and taking the user (the Supabase user id, a UUID, and the
   email) from Supabase's response. It never trusts a user id sent in the request body or
   query.
-- A request with no token, or one Supabase rejects, is refused with **401**; the frontend
-  treats a 401 as "signed out" and returns to the sign-in screen.
+- A request with no token, or one Supabase **rejects** (Supabase answers 401/403), is
+  refused with **401**; the frontend treats a 401 as "signed out" and returns to the
+  sign-in screen.
+- A request Supabase could **not give a verdict on** — a timeout, a network error, a
+  5xx or 429, or an unreadable body — is refused with **503**, never 401. The frontend
+  signs out only on 401, so a transient Supabase outage keeps everyone's session and the
+  request can be retried; it does not sign the whole team out.
 - There is **no local JWT verification** and no JWT library or signing secret in the app's
   configuration — only the Supabase URL and publishable key, which are not secrets.
 - The health check (`/api/health`) stays open so the platform can probe it without a
   token. The test-only reset route stays gated as it is today (see api.md).
+
+### Test-only offline auth
+
+The e2e suite and `ui-check` sign in without reaching Supabase. When
+`ACCOUNTABLE_FAKE_AUTH` is set, the token check skips the network and resolves any
+non-empty bearer token to one fixed stand-in user (an empty token is still 401). It is
+**off by default** and follows the same discipline as `ACCOUNTABLE_ALLOW_RESET`. Because
+it accepts any token, it must never run in deployment: startup **refuses to boot** if
+`ACCOUNTABLE_FAKE_AUTH` is set while `DATABASE_URL` (a Postgres deployment) is also set.
+See testing.md.
 
 ## Who added / who last changed
 
@@ -94,7 +109,12 @@ person's name is hard-coded in the shell.
 - On start the service creates the tables from the SQLAlchemy metadata and seeds the
   sample data when the database is empty — the same `create_all` + auto-seed approach used
   locally, run here against Supabase Postgres (see data-model.md). There is no separate
-  migration tool.
+  migration tool. `create_all` also reconciles a table that already exists with the
+  metadata: it adds any **new nullable column** the table is missing (an `ALTER TABLE …
+  ADD COLUMN`), so a database created before the who-added / who-last-changed columns
+  existed keeps working after an upgrade rather than failing with "no such column". It is
+  a convenience for simple additive changes, not a migration tool; a non-additive change
+  still needs one.
 - A **`render.yaml`** at the repo root describes the service. The Supabase settings are
   entered in Render's own configuration, **not** written into `render.yaml` or committed to
   the repo. Its build installs the backend (`uv`) and the frontend (`npm`), then builds the

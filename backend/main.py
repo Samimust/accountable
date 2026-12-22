@@ -17,7 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import delete, insert, select, update
 from sqlalchemy.engine import Connection, Engine
 
-from backend import db, repo, schemas
+from backend import auth, db, repo, schemas
 from backend.auth import User, require_user
 from backend.dashboard import build_dashboard
 from backend.domain import (
@@ -37,6 +37,7 @@ async def _lifespan(_app: FastAPI) -> AsyncGenerator[None]:
     database, so it is safe on every restart. When a test has already injected
     an engine via `set_engine`, `get_engine` returns it untouched and does not
     seed, so this is a no-op there."""
+    auth.assert_safe_startup()
     get_engine()
     yield
 

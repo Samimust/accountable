@@ -26,7 +26,12 @@ criterion 14). Every unit test runs in well under a second.
 - **e2e (Playwright + Chrome)**: the full walkthrough backing the criteria — it **signs in
   without anyone's real password and never touches Supabase** (the backend's token check
   and Supabase client are stubbed for the run, so sign-in and auth work offline, as they do
-  for ui-check — criteria 1, 10, 14). It then covers: start →
+  for ui-check — criteria 1, 10, 14). The backend half of that stub is the gated
+  `ACCOUNTABLE_FAKE_AUTH` env var (off by default, same discipline as
+  `ACCOUNTABLE_ALLOW_RESET`): set only for the e2e/ui-check backend, it makes the token
+  check accept any non-empty token as a fixed stand-in user with no network call. It must
+  never run in deployment, so startup refuses to boot when it is set together with
+  `DATABASE_URL` (see accounts.md). It then covers: start →
   dashboard with sample data; add/search/sort/edit/delete each record (incl. a blocked
   delete showing the right text); filter contacts by status; drag on the board (across
   columns and within a column) and confirm stage, probability and totals change and

@@ -23,6 +23,8 @@ from sqlalchemy import (
     Text,
     create_engine,
     event,
+    inspect,
+    text,
 )
 from sqlalchemy.engine import Engine
 
@@ -43,8 +45,8 @@ def _timestamps() -> list[Column]:
 def _stamps() -> list[Column]:
     """Who added / who last changed: the Supabase user id as plain text, no FK,
     so the identical columns work on Postgres and SQLite (data-model.md).
-    Nullable because create_all is used on pre-existing rows; writes always set
-    them from the verified token."""
+    Nullable so `create_all` can add them to a table that already has rows (see
+    `create_all`); writes always set them from the verified token."""
     return [
         Column("created_by", Text),
         Column("updated_by", Text),
@@ -172,4 +174,39 @@ def make_engine(db_path: str | None = None) -> Engine:
 
 
 def create_all(engine: Engine) -> None:
+    """Create any missing tables, then add any columns missing from tables that
+    already exist.
+
+    `metadata.create_all` creates whole tables but never alters one that is
+    already there, so a database created before `created_by` / `updated_by`
+    were added would keep failing with "no such column". We reconcile each
+    existing table against its metadata and `ALTER TABLE ... ADD COLUMN` every
+    column it lacks. Only new nullable columns are expected here, which both
+    SQLite and Postgres add in place without a default; anything more involved
+    would need a real migration.
+    """
     metadata.create_all(engine)
+    inspector = inspect(engine)
+    type_compiler = engine.dialect.type_compiler_instance
+    preparer = engine.dialect.identifier_preparer
+    with engine.begin() as conn:
+        for table in metadata.sorted_tables:
+            if not inspector.has_table(table.name):
+                continue
+            existing = {col["name"] for col in inspector.get_columns(table.name)}
+            for column in table.columns:
+                if column.name in existing:
+                    continue
+                if not column.nullable:
+                    raise RuntimeError(
+                        f"Cannot add non-nullable column {table.name}."
+                        f"{column.name} to an existing table without a default; "
+                        "this needs a real migration."
+                    )
+                col_type = type_compiler.process(column.type)
+                conn.execute(
+                    text(
+                        f"ALTER TABLE {preparer.format_table(table)} "
+                        f"ADD COLUMN {preparer.format_column(column)} {col_type}"
+                    )
+                )

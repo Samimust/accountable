@@ -4,11 +4,12 @@ reaches the network and every one runs well under a second."""
 
 from __future__ import annotations
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
 from backend import auth, db, domain, main
-from backend.auth import User, require_user
+from backend.auth import AuthUnavailable, User, require_user
 
 from .conftest import FROZEN_TODAY
 
@@ -121,6 +122,100 @@ def test_fetch_sends_apikey_and_bearer_to_supabase(monkeypatch):
     assert captured_url[0] == "https://example.supabase.co/auth/v1/user"
     assert captured_headers[0]["Authorization"] == "Bearer tok-123"
     assert captured_headers[0]["apikey"] == "pub-key-xyz"
+
+
+# --- Supabase rejection vs. outage ------------------------------------------
+
+
+def _with_supabase(monkeypatch, response=None, raises=None) -> None:
+    """Point the live lookup at a configured Supabase and a canned httpx.get."""
+    monkeypatch.setenv("SUPABASE_URL", "https://example.supabase.co")
+    monkeypatch.setenv("SUPABASE_PUBLISHABLE_KEY", "pub-key-xyz")
+
+    def _fake_get(url: str, headers: dict[str, str], timeout: float):
+        if raises is not None:
+            raise raises
+        return response
+
+    monkeypatch.setattr(auth.httpx, "get", _fake_get)
+
+
+class _Resp:
+    def __init__(self, status_code: int, body=None, bad_body: bool = False):
+        self.status_code = status_code
+        self._body = body
+        self._bad_body = bad_body
+
+    def json(self):
+        if self._bad_body:
+            raise ValueError("not json")
+        return self._body
+
+
+@pytest.mark.parametrize("status", [401, 403])
+def test_supabase_rejection_returns_none(monkeypatch, status):
+    # A token Supabase actively refuses is a clean rejection -> None -> 401.
+    _with_supabase(monkeypatch, _Resp(status, {}))
+    assert auth.fetch_supabase_user("tok") is None
+
+
+@pytest.mark.parametrize("status", [429, 500, 502, 503])
+def test_supabase_server_error_is_unavailable(monkeypatch, status):
+    # A 5xx / 429 means Supabase gave no verdict: outage, not a rejection.
+    _with_supabase(monkeypatch, _Resp(status, {}))
+    with pytest.raises(AuthUnavailable):
+        auth.fetch_supabase_user("tok")
+
+
+def test_supabase_network_error_is_unavailable(monkeypatch):
+    _with_supabase(monkeypatch, raises=httpx.ConnectTimeout("timed out"))
+    with pytest.raises(AuthUnavailable):
+        auth.fetch_supabase_user("tok")
+
+
+def test_supabase_unreadable_body_is_unavailable(monkeypatch):
+    _with_supabase(monkeypatch, _Resp(200, bad_body=True))
+    with pytest.raises(AuthUnavailable):
+        auth.fetch_supabase_user("tok")
+
+
+def test_supabase_200_without_id_is_unavailable(monkeypatch):
+    _with_supabase(monkeypatch, _Resp(200, {"email": "a@example.com"}))
+    with pytest.raises(AuthUnavailable):
+        auth.fetch_supabase_user("tok")
+
+
+def test_outage_maps_to_503_not_401(auth_client, monkeypatch):
+    # require_user must turn an outage into 503 so the frontend (which signs out
+    # only on 401) keeps the session and can retry.
+    def _raise(token: str):
+        raise AuthUnavailable("supabase down")
+
+    monkeypatch.setattr(auth, "fetch_supabase_user", _raise)
+    r = auth_client.get("/api/organizations", headers=_auth())
+    assert r.status_code == 503
+
+
+# --- The deployment startup guard -------------------------------------------
+
+
+def test_startup_refuses_fake_auth_with_database_url(monkeypatch):
+    monkeypatch.setenv(auth._FAKE_AUTH_ENV, "1")
+    monkeypatch.setenv("DATABASE_URL", "postgresql://user:pw@host/db")
+    with pytest.raises(RuntimeError):
+        auth.assert_safe_startup()
+
+
+def test_startup_allows_fake_auth_without_database_url(monkeypatch):
+    monkeypatch.setenv(auth._FAKE_AUTH_ENV, "1")
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    auth.assert_safe_startup()  # must not raise
+
+
+def test_startup_allows_database_url_without_fake_auth(monkeypatch):
+    monkeypatch.delenv(auth._FAKE_AUTH_ENV, raising=False)
+    monkeypatch.setenv("DATABASE_URL", "postgresql://user:pw@host/db")
+    auth.assert_safe_startup()  # must not raise
 
 
 # --- The stamps -------------------------------------------------------------

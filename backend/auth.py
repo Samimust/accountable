@@ -60,6 +60,16 @@ class User:
     email: str | None
 
 
+class AuthUnavailable(Exception):
+    """The identity provider could not be reached or errored.
+
+    Distinct from a rejected token: this means we could not decide whether the
+    token is valid (Supabase timed out, refused the connection, or returned a
+    5xx / 429). The caller maps it to 503, never 401, so a transient Supabase
+    problem does not sign every user out (docs/specs/accounts.md).
+    """
+
+
 def _unauthorized() -> HTTPException:
     return HTTPException(
         status_code=401,
@@ -68,12 +78,36 @@ def _unauthorized() -> HTTPException:
     )
 
 
+def _unavailable() -> HTTPException:
+    return HTTPException(
+        status_code=503,
+        detail="Authentication is temporarily unavailable",
+    )
+
+
+def assert_safe_startup() -> None:
+    """Refuse to boot when the test-only auth bypass is enabled in deployment.
+
+    ``ACCOUNTABLE_FAKE_AUTH`` accepts any non-empty bearer token, so it must
+    never run against a real (Postgres) deployment. ``DATABASE_URL`` is set
+    only in deployment, so the two together are a misconfiguration we stop hard
+    rather than serve an open API (docs/specs/accounts.md)."""
+    if os.environ.get(_FAKE_AUTH_ENV) and config.database_url():
+        raise RuntimeError(
+            f"{_FAKE_AUTH_ENV} is set together with DATABASE_URL. The fake-auth "
+            "bypass accepts any token and must never run against a deployment "
+            "database. Unset one of them."
+        )
+
+
 def fetch_supabase_user(token: str) -> User | None:
     """Verify `token` with Supabase and return the user, or None if rejected.
 
     This is the seam tests replace: it is the only function that reaches the
-    network. It returns None for any token Supabase does not accept, and raises
-    only when the backend is misconfigured (no `SUPABASE_URL`).
+    network. It returns None only when Supabase actively rejects the token
+    (401/403), raises `AuthUnavailable` when Supabase cannot give a verdict (a
+    timeout, a network error, a 5xx/429, or an unreadable body), and raises
+    `RuntimeError` when the backend is misconfigured (no `SUPABASE_URL`).
 
     When the gated `ACCOUNTABLE_FAKE_AUTH` env var is set (e2e / ui-check only),
     any non-empty token resolves to a fixed stand-in user and no network call
@@ -96,31 +130,49 @@ def fetch_supabase_user(token: str) -> User | None:
         )
     # Supabase's GoTrue gateway requires the project's apikey on every
     # /auth/v1 request, in addition to the caller's bearer token.
-    resp = httpx.get(
-        f"{base}/auth/v1/user",
-        headers={"Authorization": f"Bearer {token}", "apikey": api_key},
-        timeout=_SUPABASE_TIMEOUT_SECONDS,
-    )
-    if resp.status_code != 200:
+    try:
+        resp = httpx.get(
+            f"{base}/auth/v1/user",
+            headers={"Authorization": f"Bearer {token}", "apikey": api_key},
+            timeout=_SUPABASE_TIMEOUT_SECONDS,
+        )
+    except httpx.HTTPError as exc:
+        # Timeout, connection refused, DNS failure, etc.: we cannot tell whether
+        # the token is valid, so this is an outage, not a rejection.
+        raise AuthUnavailable(str(exc)) from exc
+    # Only Supabase actively refusing the token is a rejection. Anything else
+    # (5xx, 429, and the unexpected) means Supabase gave no verdict.
+    if resp.status_code in (401, 403):
         return None
-    data = resp.json()
+    if resp.status_code != 200:
+        raise AuthUnavailable(f"Supabase returned HTTP {resp.status_code}")
+    try:
+        data = resp.json()
+    except ValueError as exc:
+        raise AuthUnavailable("Supabase returned an unreadable body") from exc
     user_id = data.get("id")
     if not user_id:
-        return None
+        # A 200 with no id is not a clean rejection; treat it as an outage
+        # rather than silently signing the user out.
+        raise AuthUnavailable("Supabase returned 200 with no user id")
     return User(id=str(user_id), email=data.get("email"))
 
 
 def require_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
 ) -> User:
-    """FastAPI dependency: resolve and return the signed-in user, or 401.
+    """FastAPI dependency: resolve and return the signed-in user, or fail.
 
     A missing token, a non-bearer header, or a token Supabase rejects all map to
-    401 so the frontend returns to the sign-in screen.
+    401 so the frontend returns to the sign-in screen. A Supabase outage maps to
+    503, so the frontend keeps the session and can retry (docs/specs/accounts.md).
     """
     if credentials is None or not credentials.credentials:
         raise _unauthorized()
-    user = fetch_supabase_user(credentials.credentials)
+    try:
+        user = fetch_supabase_user(credentials.credentials)
+    except AuthUnavailable:
+        raise _unavailable() from None
     if user is None:
         raise _unauthorized()
     return user
