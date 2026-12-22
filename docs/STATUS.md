@@ -96,23 +96,31 @@ is implemented and the full test suite is green.
   - New env vars: `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`
     (→ `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY` at build time).
     See `README.md` and `docs/specs/accounts.md`.
-  - Review fixes (Important findings, branch `multi-user` vs `main`):
-    - **Fake-auth bypass had no production guard.** `ACCOUNTABLE_FAKE_AUTH`
-      accepts any non-empty token; startup now refuses to boot when it is set
-      together with `DATABASE_URL`, and the seam is documented in accounts.md /
-      testing.md. (`backend/auth.py` `assert_safe_startup`, wired into the
-      lifespan in `backend/main.py`.)
-    - **A Supabase outage signed everyone out.** `fetch_supabase_user` now
-      returns `None` only on a real rejection (Supabase 401/403); a timeout,
-      network error, 5xx/429 or unreadable body raises `AuthUnavailable`, which
-      `require_user` maps to **503** instead of 401. The frontend signs out only
-      on 401, so a transient outage keeps the session.
-    - **Existing SQLite databases broke** on the new `created_by`/`updated_by`
-      columns, which `create_all` never added to an existing table.
-      `db.create_all` now also `ALTER TABLE … ADD COLUMN`s any new nullable
-      column a table is missing (additive only), so an old `accountable.db` keeps
-      working. New tests: `backend/tests/test_db.py`, plus outage/guard tests in
-      `test_auth.py`.
+
+### Multi-user review pass — fixed
+
+A review of `multi-user` against `main` (Bugs / Security / Spec / Standards)
+found three Important issues, all now fixed. Each is a first occurrence in the
+findings log, so recorded here and not codified.
+
+- **Important — the test-only fake-auth bypass had no production guard.**
+  `ACCOUNTABLE_FAKE_AUTH` accepts any non-empty token, and nothing stopped it
+  running against a deployment. Startup now refuses to boot when it is set
+  together with `DATABASE_URL` (`backend/auth.py` `assert_safe_startup`, wired
+  into the lifespan in `backend/main.py`), and the seam is documented in
+  accounts.md / testing.md.
+- **Important — a Supabase outage signed everyone out.** Any non-200 from
+  Supabase, and uncaught timeouts / bad bodies, became a 401, which the frontend
+  treats as "signed out". `fetch_supabase_user` now returns `None` only on a real
+  rejection (Supabase 401/403); a timeout, network error, 5xx/429 or unreadable
+  body raises `AuthUnavailable`, which `require_user` maps to **503**. The
+  frontend signs out only on 401, so a transient outage keeps the session.
+- **Important — existing SQLite databases broke** on the new
+  `created_by`/`updated_by` columns, which `create_all` never added to a table
+  that already existed. `db.create_all` now also `ALTER TABLE … ADD COLUMN`s any
+  new nullable column a table is missing (additive only), so an old
+  `accountable.db` keeps working. New tests: `backend/tests/test_db.py`, plus
+  outage/guard tests in `test_auth.py`.
 
 ## Review findings (branch `mvp` vs `main`) — fixed
 
