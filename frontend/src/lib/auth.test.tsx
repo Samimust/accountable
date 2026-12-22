@@ -192,6 +192,18 @@ describe("the sign-in gate", () => {
     expect(await screen.findByText("Sign in screen")).toBeInTheDocument();
   });
 
+  it("returns to the sign-in screen even when Supabase logout fails", async () => {
+    // If the logout network call throws (e.g. Supabase unreachable), the user
+    // still asked to sign out, so the app must clear the session and return to
+    // the sign-in screen rather than leave them apparently signed in.
+    getSession.mockResolvedValue(makeSession());
+    signOut.mockRejectedValue(new Error("network down"));
+    renderGate();
+    await screen.findByText("App shell");
+    await userEvent.click(screen.getByText("do sign out"));
+    expect(await screen.findByText("Sign in screen")).toBeInTheDocument();
+  });
+
   it("exposes the signed-in user's name and initials", async () => {
     getSession.mockResolvedValue(makeSession({ user_metadata: { name: "Sam Rivera" } }));
     renderGate();

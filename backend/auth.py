@@ -87,9 +87,18 @@ def fetch_supabase_user(token: str) -> User | None:
             "SUPABASE_URL is not set; cannot verify tokens. "
             "Set it in the environment, or stub fetch_supabase_user in tests."
         )
+    api_key = config.supabase_publishable_key()
+    if not api_key:
+        raise RuntimeError(
+            "SUPABASE_PUBLISHABLE_KEY is not set; Supabase's auth gateway "
+            "requires it as the 'apikey' header. Set it in the environment, "
+            "or stub fetch_supabase_user in tests."
+        )
+    # Supabase's GoTrue gateway requires the project's apikey on every
+    # /auth/v1 request, in addition to the caller's bearer token.
     resp = httpx.get(
         f"{base}/auth/v1/user",
-        headers={"Authorization": f"Bearer {token}"},
+        headers={"Authorization": f"Bearer {token}", "apikey": api_key},
         timeout=_SUPABASE_TIMEOUT_SECONDS,
     )
     if resp.status_code != 200:

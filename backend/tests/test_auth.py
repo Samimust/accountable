@@ -85,6 +85,44 @@ def test_module_imports_without_supabase_url(monkeypatch):
         auth.fetch_supabase_user("anything")
 
 
+def test_fetch_raises_without_publishable_key(monkeypatch):
+    # Supabase's auth gateway needs the apikey header; without the key the seam
+    # must fail loudly rather than send a request Supabase will reject with 401.
+    monkeypatch.setenv("SUPABASE_URL", "https://example.supabase.co")
+    monkeypatch.delenv("SUPABASE_PUBLISHABLE_KEY", raising=False)
+    with pytest.raises(RuntimeError):
+        auth.fetch_supabase_user("some-token")
+
+
+def test_fetch_sends_apikey_and_bearer_to_supabase(monkeypatch):
+    # The live lookup must carry BOTH the caller's bearer token and the
+    # project's apikey, or Supabase's gateway rejects it before the token check.
+    monkeypatch.setenv("SUPABASE_URL", "https://example.supabase.co")
+    monkeypatch.setenv("SUPABASE_PUBLISHABLE_KEY", "pub-key-xyz")
+    captured_url: list[str] = []
+    captured_headers: list[dict[str, str]] = []
+
+    class _Resp:
+        status_code = 200
+
+        @staticmethod
+        def json() -> dict[str, str]:
+            return {"id": "u-1", "email": "a@example.com"}
+
+    def _fake_get(url: str, headers: dict[str, str], timeout: float) -> _Resp:
+        captured_url.append(url)
+        captured_headers.append(headers)
+        return _Resp()
+
+    monkeypatch.setattr(auth.httpx, "get", _fake_get)
+    user = auth.fetch_supabase_user("tok-123")
+
+    assert user == User(id="u-1", email="a@example.com")
+    assert captured_url[0] == "https://example.supabase.co/auth/v1/user"
+    assert captured_headers[0]["Authorization"] == "Bearer tok-123"
+    assert captured_headers[0]["apikey"] == "pub-key-xyz"
+
+
 # --- The stamps -------------------------------------------------------------
 
 

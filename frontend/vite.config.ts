@@ -4,6 +4,9 @@ import react from "@vitejs/plugin-react";
 
 export default defineConfig({
   plugins: [react()],
+  // The project's single .env lives at the repo root, one level up, so read
+  // VITE_* vars (e.g. VITE_SUPABASE_URL) from there rather than from frontend/.
+  envDir: "..",
   server: {
     port: 5173,
     proxy: {

@@ -120,6 +120,20 @@ def default_db_path() -> str:
     return str(Path(__file__).resolve().parent.parent / "accountable.db")
 
 
+def _normalize_postgres_url(url: str) -> str:
+    """Pin Postgres URLs to the installed psycopg (v3) driver.
+
+    Supabase hands out a bare ``postgresql://`` URL, which SQLAlchemy maps to
+    psycopg2. We ship psycopg v3, so rewrite the scheme to ``postgresql+psycopg``
+    unless a driver is already named. Non-Postgres URLs pass through untouched.
+    """
+    if url.startswith("postgresql://"):
+        return "postgresql+psycopg://" + url[len("postgresql://") :]
+    if url.startswith("postgres://"):  # legacy alias some providers still emit
+        return "postgresql+psycopg://" + url[len("postgres://") :]
+    return url
+
+
 def make_engine(db_path: str | None = None) -> Engine:
     """Create the database engine.
 
@@ -132,7 +146,7 @@ def make_engine(db_path: str | None = None) -> Engine:
     if db_path is None:
         database_url = config.database_url()
         if database_url:
-            return create_engine(database_url, future=True)
+            return create_engine(_normalize_postgres_url(database_url), future=True)
         db_path = default_db_path()
     if db_path == ":memory:":
         # A shared in-memory DB: one connection, kept alive, so every caller

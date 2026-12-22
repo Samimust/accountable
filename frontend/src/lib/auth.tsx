@@ -169,7 +169,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
-    await supabaseSignOut();
+    // Clear the local session even if Supabase's logout call fails (e.g. the
+    // network is down): the user asked to sign out, so the app must return to
+    // the sign-in screen rather than leave them apparently signed in. The
+    // failure is logged, not rethrown, since there is no sign-out error UI and
+    // an uncaught rejection would surface as a console error on every such call.
+    try {
+      await supabaseSignOut();
+    } catch (error) {
+      console.error("Supabase sign-out failed; clearing the session anyway", error);
+    }
     setSession(null);
   }, []);
 

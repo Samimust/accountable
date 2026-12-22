@@ -11,6 +11,8 @@
     "dev": "concurrently -n backend,frontend -c green,cyan \"npm:dev:backend\" \"npm:dev:frontend\"",
     "dev:backend": "uv run uvicorn backend.main:app --reload --port 8000",
     "dev:frontend": "npm --workspace frontend run dev",
+    "dev:supabase": "concurrently -n backend,frontend -c green,cyan \"npm:dev:backend:supabase\" \"npm:dev:frontend\"",
+    "dev:backend:supabase": "uv run uvicorn backend.main:app --reload --port 8000 --env-file .env",
     "seed": "uv run python -m backend.seed",
     "test": "npm run test:backend && npm run test:frontend && npm run test:e2e",
     "test:backend": "uv run pytest",

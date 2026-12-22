@@ -20,6 +20,16 @@ def supabase_url() -> str | None:
     return url.rstrip("/") if url else None
 
 
+def supabase_publishable_key() -> str | None:
+    """Supabase publishable (anon) key.
+
+    Supabase's Auth gateway (`/auth/v1/*`) requires it as the ``apikey`` header
+    on every request, alongside the user's bearer token. It is not a signing
+    secret (docs/specs/accounts.md). Absent in tests, which stub the lookup.
+    """
+    return os.environ.get("SUPABASE_PUBLISHABLE_KEY") or None
+
+
 def database_url() -> str | None:
     """SQLAlchemy URL for the deployment database (Supabase Postgres).
 
